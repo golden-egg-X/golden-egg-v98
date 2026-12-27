@@ -18,6 +18,6 @@
   },
   // Existing empty production D1 database created by the project owner.
   "d1_databases": [
-    { "binding": "DB", "database_name": "golden-egg-db", "database_id": "ba3e725e-9a80-471f-972b-6fc05c718af1", "migrations_dir": "cloudflare/migrations" }
+    { "binding": "DB", "database_name": "golden-egg-db", "database_id": "664ad02e-935e-4658-a9e0-07474350ae59", "migrations_dir": "cloudflare/migrations" }
   ]
 }
