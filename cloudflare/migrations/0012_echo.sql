@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS echo_finds (user_id INTEGER NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE, day TEXT NOT NULL, lore_index INTEGER NOT NULL CHECK (lore_index >= 0), found_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, day));

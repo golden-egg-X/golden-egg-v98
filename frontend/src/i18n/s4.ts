@@ -1,0 +1,50 @@
+// kalit|en|ru|es|fa|ar|id|pt|tr|vi
+export default `
+METEOR CATCH · PREVIEW|METEOR CATCH · PREVIEW|ЛОВЛЯ МЕТЕОРОВ · ПРЕВЬЮ|CAZA DE METEOROS · VISTA PREVIA|شکار شهاب · پیش‌نمایش|صيد الشهب · معاينة|TANGKAP METEOR · PRATINJAU|CAÇA AOS METEOROS · PRÉVIA|METEOR YAKALA · ÖNİZLEME|BẮT SAO BĂNG · XEM TRƯỚC
+Meteorni tuting|Catch the meteor|Поймайте метеор|Atrapa el meteoro|شهاب را بگیرید|التقط الشهاب|Tangkap meteornya|Pegue o meteoro|Meteoru yakala|Bắt sao băng
+20 soniya. Meteor halqasi kichrayib bo‘lguncha teging. Bu mashq: GOLD/XP bermaydi.|20 seconds. Tap before the meteor ring closes. Practice only: no GOLD/XP.|20 секунд. Нажмите, пока кольцо метеора не сжалось. Это тренировка: GOLD/XP не даются.|20 segundos. Toca antes de que se cierre el anillo. Es una práctica: no da GOLD/XP.|۲۰ ثانیه. پیش از بسته شدن حلقه لمس کنید. فقط تمرین است: GOLD/XP ندارد.|20 ثانية. المس قبل أن تنغلق الحلقة. تدريب فقط: بلا GOLD/XP.|20 detik. Ketuk sebelum cincin meteor menutup. Hanya latihan: tanpa GOLD/XP.|20 segundos. Toque antes que o anel feche. É só treino: não dá GOLD/XP.|20 saniye. Meteor halkası kapanmadan dokun. Sadece alıştırma: GOLD/XP vermez.|20 giây. Chạm trước khi vòng sao băng khép lại. Chỉ để luyện tập: không có GOLD/XP.
+s|s|с|s|ث|ث|dtk|s|sn|giây
+Eng yaxshi|Best|Рекорд|Mejor|بهترین|الأفضل|Terbaik|Melhor|En iyi|Tốt nhất
+Meteorni tutish|Catch meteor|Поймать метеор|Atrapar meteoro|گرفتن شهاب|التقاط الشهاب|Tangkap meteor|Pegar meteoro|Meteoru yakala|Bắt sao băng
+Mashq tugadi|Practice over|Тренировка окончена|Práctica terminada|تمرین تمام شد|انتهى التدريب|Latihan selesai|Treino encerrado|Alıştırma bitti|Kết thúc luyện tập
+Qiyinchilik|Difficulty|Сложность|Dificultad|سختی|الصعوبة|Kesulitan|Dificuldade|Zorluk|Độ khó
+Oddiy|Normal|Обычный|Normal|معمولی|عادي|Normal|Normal|Normal|Thường
+Sekin|Slow|Медленный|Lento|آهسته|بطيء|Lambat|Lento|Yavaş|Chậm
+Qayta o‘ynash|Play again|Играть снова|Jugar otra vez|دوباره بازی|العب مجددًا|Main lagi|Jogar de novo|Tekrar oyna|Chơi lại
+Tuxum yoriqlari…|The egg is cracking…|Яйцо трескается…|El huevo se agrieta…|تخم ترک می‌خورد…|البيضة تتشقق…|Telur mulai retak…|O ovo está rachando…|Yumurta çatlıyor…|Trứng đang nứt…
+Yorug‘lik ichkaridan chiqmoqda…|Light is coming from inside…|Изнутри пробивается свет…|Sale luz desde dentro…|نور از درون می‌تابد…|الضوء يخرج من الداخل…|Cahaya keluar dari dalam…|A luz vem de dentro…|İçeriden ışık çıkıyor…|Ánh sáng phát ra từ bên trong…
+Tuxum ochilishi|Egg opening|Открытие яйца|Apertura del huevo|باز شدن تخم|فتح البيضة|Membuka telur|Abertura do ovo|Yumurta açılışı|Mở trứng
+SERVER TASDIQLADI|CONFIRMED BY SERVER|ПОДТВЕРЖДЕНО СЕРВЕРОМ|CONFIRMADO POR EL SERVIDOR|تأیید سرور|أكّده الخادم|DIKONFIRMASI SERVER|CONFIRMADO PELO SERVIDOR|SUNUCU ONAYLADI|MÁY CHỦ ĐÃ XÁC NHẬN
+Portal kodini eslab qoling va ketma-ket bosing.|Memorise the portal code and tap it in order.|Запомните код портала и нажмите по порядку.|Memoriza el código del portal y púlsalo en orden.|رمز دروازه را به خاطر بسپارید و به ترتیب بزنید.|احفظ رمز البوابة واضغطه بالترتيب.|Ingat kode portal lalu ketuk berurutan.|Memorize o código do portal e toque em ordem.|Portal kodunu ezberle ve sırayla bas.|Ghi nhớ mã cổng rồi bấm theo thứ tự.
+Kodni eslab qoling…|Memorise the code…|Запоминайте код…|Memoriza el código…|رمز را به خاطر بسپارید…|احفظ الرمز…|Ingat kodenya…|Memorize o código…|Kodu ezberle…|Hãy nhớ mã…
+Endi siz navbatdasiz — {0}/{1}|Your turn — {0}/{1}|Ваш ход — {0}/{1}|Tu turno — {0}/{1}|نوبت شماست — {0}/{1}|دورك الآن — {0}/{1}|Giliranmu — {0}/{1}|Sua vez — {0}/{1}|Sıra sende — {0}/{1}|Đến lượt bạn — {0}/{1}
+Mashq tugadi · {0} raund|Practice over · {0} rounds|Тренировка окончена · раундов: {0}|Práctica terminada · {0} rondas|تمرین تمام شد · {0} دور|انتهى التدريب · الجولات: {0}|Latihan selesai · {0} ronde|Treino encerrado · {0} rodadas|Alıştırma bitti · {0} tur|Kết thúc · {0} vòng
+RIFT RUN · PREVIEW|RIFT RUN · PREVIEW|RIFT RUN · ПРЕВЬЮ|RIFT RUN · VISTA PREVIA|RIFT RUN · پیش‌نمایش|RIFT RUN · معاينة|RIFT RUN · PRATINJAU|RIFT RUN · PRÉVIA|RIFT RUN · ÖNİZLEME|RIFT RUN · XEM TRƯỚC
+Portal kodi|Portal code|Код портала|Código del portal|رمز دروازه|رمز البوابة|Kode portal|Código do portal|Portal kodu|Mã cổng
+Bu mashq: GOLD/XP bermaydi va serverga yuborilmaydi.|Practice only: no GOLD/XP and nothing is sent to the server.|Это тренировка: GOLD/XP не даются, на сервер ничего не отправляется.|Es una práctica: no da GOLD/XP ni se envía al servidor.|فقط تمرین: GOLD/XP ندارد و به سرور فرستاده نمی‌شود.|تدريب فقط: بلا GOLD/XP ولا يُرسل إلى الخادم.|Hanya latihan: tanpa GOLD/XP dan tidak dikirim ke server.|É só treino: sem GOLD/XP e nada vai ao servidor.|Sadece alıştırma: GOLD/XP vermez, sunucuya gönderilmez.|Chỉ luyện tập: không có GOLD/XP và không gửi lên máy chủ.
+Raund|Round|Раунд|Ronda|دور|الجولة|Ronde|Rodada|Tur|Vòng
+Portal tugmalari|Portal buttons|Кнопки портала|Botones del portal|دکمه‌های دروازه|أزرار البوابة|Tombol portal|Botões do portal|Portal düğmeleri|Nút cổng
+Tugma {0}|Button {0}|Кнопка {0}|Botón {0}|دکمه {0}|الزر {0}|Tombol {0}|Botão {0}|Düğme {0}|Nút {0}
+KEYINGI MISSIYA|NEXT MISSION|СЛЕДУЮЩАЯ МИССИЯ|PRÓXIMA MISIÓN|مأموریت بعدی|المهمة التالية|MISI BERIKUTNYA|PRÓXIMA MISSÃO|SONRAKİ GÖREV|NHIỆM VỤ TIẾP THEO
+Bugungi barcha missiyalar bajarildi|All of today’s missions are done|Все миссии на сегодня выполнены|Completaste las misiones de hoy|همه مأموریت‌های امروز انجام شد|اكتملت كل مهام اليوم|Semua misi hari ini selesai|Todas as missões de hoje concluídas|Bugünün tüm görevleri tamam|Đã xong mọi nhiệm vụ hôm nay
+Ertaga yangi missiyalar paydo bo‘ladi.|New missions arrive tomorrow.|Новые миссии появятся завтра.|Mañana habrá nuevas misiones.|فردا مأموریت‌های تازه می‌رسند.|مهام جديدة غدًا.|Misi baru hadir besok.|Novas missões amanhã.|Yarın yeni görevler gelecek.|Nhiệm vụ mới sẽ có vào ngày mai.
+Davr 7, 30 yoki 90 kun bo‘lishi kerak.|The period must be 7, 30 or 90 days.|Период должен быть 7, 30 или 90 дней.|El periodo debe ser de 7, 30 o 90 días.|بازه باید ۷، ۳۰ یا ۹۰ روز باشد.|يجب أن تكون المدة 7 أو 30 أو 90 يومًا.|Periode harus 7, 30, atau 90 hari.|O período deve ser de 7, 30 ou 90 dias.|Dönem 7, 30 veya 90 gün olmalı.|Khoảng thời gian phải là 7, 30 hoặc 90 ngày.
+Kampaniya ID noto‘g‘ri.|Invalid campaign ID.|Неверный ID кампании.|ID de campaña no válido.|شناسه کمپین نادرست است.|معرّف الحملة غير صالح.|ID kampanye tidak valid.|ID de campanha inválido.|Geçersiz kampanya kimliği.|ID chiến dịch không hợp lệ.
+Noto‘g‘ri reyting turi.|Invalid ranking type.|Неверный тип рейтинга.|Tipo de clasificación no válido.|نوع رتبه‌بندی نادرست است.|نوع الترتيب غير صالح.|Jenis peringkat tidak valid.|Tipo de ranking inválido.|Geçersiz sıralama türü.|Loại xếp hạng không hợp lệ.
+Tuxum turi topilmadi.|Egg type not found.|Тип яйца не найден.|Tipo de huevo no encontrado.|نوع تخم پیدا نشد.|نوع البيضة غير موجود.|Jenis telur tidak ditemukan.|Tipo de ovo não encontrado.|Yumurta türü bulunamadı.|Không tìm thấy loại trứng.
+Bugungi bepul tuxum allaqachon ochilgan. Ertaga qayta urinib ko‘ring.|Today’s free egg is already open. Try again tomorrow.|Бесплатное яйцо на сегодня уже открыто. Приходите завтра.|El huevo gratis de hoy ya está abierto. Vuelve mañana.|تخم رایگان امروز باز شده است. فردا دوباره بیایید.|فُتحت بيضة اليوم المجانية. حاول غدًا.|Telur gratis hari ini sudah dibuka. Coba lagi besok.|O ovo grátis de hoje já foi aberto. Volte amanhã.|Bugünün ücretsiz yumurtası açıldı. Yarın tekrar dene.|Trứng miễn phí hôm nay đã mở. Hãy quay lại ngày mai.
+Noto‘g‘ri so‘rov.|Invalid request.|Неверный запрос.|Solicitud no válida.|درخواست نادرست است.|طلب غير صالح.|Permintaan tidak valid.|Solicitação inválida.|Geçersiz istek.|Yêu cầu không hợp lệ.
+Server xatosi. Qayta urinib ko‘ring.|Server error. Please try again.|Ошибка сервера. Попробуйте ещё раз.|Error del servidor. Inténtalo de nuevo.|خطای سرور. دوباره تلاش کنید.|خطأ في الخادم. أعد المحاولة.|Kesalahan server. Coba lagi.|Erro no servidor. Tente novamente.|Sunucu hatası. Tekrar dene.|Lỗi máy chủ. Vui lòng thử lại.
+Energiya tortilmoqda…|Gathering energy…|Собирается энергия…|Reuniendo energía…|در حال جذب انرژی…|يجمع الطاقة…|Mengumpulkan energi…|Reunindo energia…|Enerji toplanıyor…|Đang tụ năng lượng…
+Natija tayyor|Result is ready|Результат готов|Resultado listo|نتیجه آماده است|النتيجة جاهزة|Hasil siap|Resultado pronto|Sonuç hazır|Đã có kết quả
+Server tasdiqlamoqda…|Waiting for the server…|Подтверждение сервера…|Esperando al servidor…|در انتظار تأیید سرور…|بانتظار تأكيد الخادم…|Menunggu server…|Aguardando o servidor…|Sunucu onayı bekleniyor…|Đang chờ máy chủ…
+Qayta boshlash|Restart|Начать заново|Reiniciar|شروع دوباره|إعادة البدء|Mulai ulang|Recomeçar|Yeniden başlat|Bắt đầu lại
+Menyu|Menu|Меню|Menú|منو|القائمة|Menu|Menu|Menü|Menu
+Olam|World|Мир|Mundo|جهان|العالم|Dunia|Mundo|Dünya|Thế giới
+Kolleksiya|Collection|Коллекция|Colección|مجموعه|المجموعة|Koleksi|Coleção|Koleksiyon|Bộ sưu tập
+Taklif|Invite|Приглашения|Invitar|دعوت|دعوة|Undang|Convidar|Davet|Mời
+Tez kunda|Coming soon|Скоро|Próximamente|به‌زودی|قريبًا|Segera hadir|Em breve|Yakında|Sắp ra mắt
+Batafsil|Details|Подробнее|Detalles|جزئیات|التفاصيل|Detail|Detalhes|Ayrıntılar|Chi tiết
+Qo‘shimcha sarguzashtlar, maxsus rejimlar va kashfiyotlar.|Extra adventures, special modes and discoveries.|Дополнительные приключения, особые режимы и открытия.|Aventuras extra, modos especiales y descubrimientos.|ماجراهای بیشتر، حالت‌های ویژه و کشف‌ها.|مغامرات إضافية وأوضاع خاصة واكتشافات.|Petualangan tambahan, mode khusus, dan penemuan.|Aventuras extras, modos especiais e descobertas.|Ek maceralar, özel modlar ve keşifler.|Thêm phiêu lưu, chế độ đặc biệt và khám phá.
+Bugungi signal topildi · mukofotsiz kashfiyot|Today’s signal found · discovery without reward|Сегодняшний сигнал найден · находка без награды|Señal de hoy encontrada · descubrimiento sin recompensa|سیگنال امروز پیدا شد · کشف بدون پاداش|تم العثور على إشارة اليوم · اكتشاف بلا مكافأة|Sinyal hari ini ditemukan · penemuan tanpa hadiah|Sinal de hoje encontrado · descoberta sem recompensa|Bugünkü sinyal bulundu · ödülsüz keşif|Đã tìm thấy tín hiệu hôm nay · khám phá không thưởng
+`

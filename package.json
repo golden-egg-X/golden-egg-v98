@@ -1,0 +1,15 @@
+{
+  "name": "golden-egg-xkm",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "type": "module",
+  "scripts": {
+    "build": "cd frontend && npm install && npm run build",
+    "test": "node --experimental-sqlite --experimental-strip-types --test tests/worker.test.ts tests/taps.test.ts",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 migrations apply golden-egg-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.102.0"
+  }
+}

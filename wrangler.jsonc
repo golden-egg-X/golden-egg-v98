@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "golden-egg-xkm",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-24",
+  // Panelda qo'shilgan o'zgaruvchilar (masalan MINI_APP_URL) deploy paytida o'chmaydi.
+  "keep_vars": true,
+  // Daily egg reminder: every minute 04:00-06:59 UTC (09:00-11:59 in Tashkent), 40 players per run.
+  "triggers": { "crons": ["* 4-6 * * *"] },
+  "vars": { "LEADERBOARD_CACHE_SECONDS": "60", "ADMIN_TELEGRAM_IDS": "9095473273" },
+  "observability": { "enabled": true },
+  "build": { "command": "npm run build", "watch_dir": ["frontend/src", "frontend/index.html"] },
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/telegram/*", "/health", "/setup", "/tonconnect-manifest.json"],
+    "not_found_handling": "single-page-application"
+  },
+  // Existing empty production D1 database created by the project owner.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "golden-egg-db", "database_id": "ba3e725e-9a80-471f-972b-6fc05c718af1", "migrations_dir": "cloudflare/migrations" }
+  ]
+}

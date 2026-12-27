@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS boss_progress (user_id INTEGER NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE, day TEXT NOT NULL, taps INTEGER NOT NULL DEFAULT 0 CHECK (taps >= 0), PRIMARY KEY (user_id, day));
