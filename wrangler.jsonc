@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "golden-egg-xkm",
+  "name": "golden-egg-v98",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-24",
   // Panelda qo'shilgan o'zgaruvchilar (masalan MINI_APP_URL) deploy paytida o'chmaydi.
