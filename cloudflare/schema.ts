@@ -35,7 +35,9 @@ export const SCHEMA: string[] = [
   "CREATE INDEX IF NOT EXISTS idx_governance_votes_proposal ON governance_votes(proposal_id, choice)",
   "CREATE TABLE IF NOT EXISTS boss_progress (user_id INTEGER NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE, day TEXT NOT NULL, taps INTEGER NOT NULL DEFAULT 0 CHECK (taps >= 0), PRIMARY KEY (user_id, day))",
   "CREATE TABLE IF NOT EXISTS coin_wallets (user_id INTEGER PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE, data TEXT NOT NULL, total INTEGER NOT NULL DEFAULT 0, ver INTEGER NOT NULL DEFAULT 1)",
+  "CREATE INDEX IF NOT EXISTS idx_coin_wallets_total ON coin_wallets(total)",
   "CREATE TABLE IF NOT EXISTS reminders (user_id INTEGER PRIMARY KEY, last_day TEXT, off INTEGER NOT NULL DEFAULT 0, lang TEXT)",
   "CREATE TABLE IF NOT EXISTS echo_finds (user_id INTEGER NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE, day TEXT NOT NULL, lore_index INTEGER NOT NULL CHECK (lore_index >= 0), found_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, day))",
   "CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS custom_countries (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  owner_id INTEGER NOT NULL UNIQUE,\n  name TEXT NOT NULL,\n  name_key TEXT NOT NULL UNIQUE,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n)",
 ];

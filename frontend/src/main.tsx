@@ -2,7 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './style.css'
-import { t } from './i18n'
+import './theme.css'
+import { getLang, loadLang, t } from './i18n'
 
 // A crash in one screen must never leave players with a blank page.
 class Guard extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
@@ -14,7 +15,11 @@ class Guard extends React.Component<{ children: React.ReactNode }, { failed: boo
   }
 }
 
-document.getElementById('boot')?.remove()
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><Guard><App /></Guard></React.StrictMode>
-)
+// Wait for the chosen language (at most 4 s on a bad network), then draw the app.
+const start = () => {
+  document.getElementById('boot')?.remove()
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode><Guard><App /></Guard></React.StrictMode>
+  )
+}
+Promise.race([loadLang(getLang()), new Promise(done => setTimeout(done, 4000))]).then(start, start)

@@ -1,7 +1,7 @@
 // V38.1 preview: egg-opening reveal. The numbers shown are the server's answer; the animation adds no GOLD/XP.
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
-import { Confetti, overlay } from './Wow'
+import { Confetti, overlay } from './Overlay'
 
 export type Reward = { gold: number; xp: number }
 

@@ -1,7 +1,11 @@
 import { sendReminders, setReminder } from './reminders.ts';
+import { broadcastStatus, createBroadcast, sendBroadcast } from './broadcast.ts';
 import { verifyInitData, type Verified } from './telegram.ts';
 import { botWebhook } from './bot.ts';
-import { syncCoins, clanWar, joinReward, leagueBoard, clanChest } from './coins.ts';
+import { syncCoins, clanWar, joinReward, leagueBoard, named, createCountry, clanChest } from './coins.ts';
+import { playGame } from './games.ts';
+import { sendCoins } from './transfer.ts';
+import { sendSupport } from './support.ts';
 import { ensureSchema, setup, webhookSecret } from './setup.ts';
 
 export interface Env {
@@ -30,20 +34,31 @@ type EggType = keyof typeof EGGS;
 /** How many openings of one category unlock its 1st, 2nd and 3rd item. */
 const ITEM_AT = [1, 3, 7];
 const EGG_KINDS = `('egg', 'egg_silver', 'egg_gold')`;
-const REFERRAL = { verified: 100, day3: 200, day7: 300 };
+// GOLD mukofoti olib tashlandi: do'st mukofoti endi tanga bilan beriladi (coins.ts, friendRate). Yozuvlar statistika uchun qoladi.
+const REFERRAL = { verified: 0, day3: 0, day7: 0 };
 // Anti-farming: a friend counts after playing on 2 days; one inviter is paid for at most 10 new friends a day.
 const REFERRAL_VERIFY_DAYS = 2;
 const REFERRAL_DAILY_CAP = 10;
+// Vazifalar: har biri serverda haqiqiy holat bo'yicha tekshiriladi. Mukofot faqat bir marta beriladi.
 const TASKS = {
-  login: { title: 'O‘yinga kirish', gold: 0, xp: 20, daily: true },
-  egg: { title: 'Bugungi tuxumni ochish', gold: 25, xp: 5, daily: true },
-  academy: { title: 'XKM Academy: TON nima?', gold: 0, xp: 30, daily: false },
+  sub_channel: { title: 'Kanalga obuna bo‘lish', gold: 0, xp: 10, daily: false },
+  sub_group: { title: 'Guruhga obuna bo‘lish', gold: 0, xp: 10, daily: false },
+  first_egg: { title: 'Birinchi tuxumni ochish', gold: 25, xp: 5, daily: false },
+  invite_5: { title: '5 ta do‘st taklif qilish', gold: 100, xp: 20, daily: false },
+  invite_10: { title: '10 ta do‘st taklif qilish', gold: 250, xp: 50, daily: false },
+  join_country: { title: 'Davlatga qo‘shilish', gold: 50, xp: 10, daily: false },
+  join_clan: { title: 'Klanga qo‘shilish', gold: 50, xp: 10, daily: false },
 } as const;
-const ACADEMY = {
-  question: 'TON nima?',
-  options: ['Blokcheyn tarmog‘i', 'Telegram stikeri', 'Bank kartasi'],
-  answer: 0,
+const TASK_HINT: Record<TaskIdLoose, string> = {
+  sub_channel: 'Avval kanalga obuna bo‘ling.',
+  sub_group: 'Avval kanalga, keyin guruhga obuna bo‘ling.',
+  first_egg: 'Avval birinchi tuxumingizni oching.',
+  invite_5: 'Hali 5 ta tasdiqlangan do‘st yo‘q.',
+  invite_10: 'Hali 10 ta tasdiqlangan do‘st yo‘q.',
+  join_country: 'Avval davlatni tanlang.',
+  join_clan: 'Avval klanga qo‘shiling.',
 };
+type TaskIdLoose = keyof typeof TASKS;
 type TaskId = keyof typeof TASKS;
 
 // Achievements are evaluated from authoritative ledger/account data, never client progress.
@@ -101,6 +116,13 @@ async function botUsername(token?: string): Promise<string | null> {
   return botNames.get(token) ?? null;
 }
 
+// Ulashish matni: kartochka va oddiy matn bir xil ohangda (ilovadagi matn ham shunday).
+const SHARE_COPY = {
+  uz: { lines: ['⚔️ Davlatingiz uchun jang qiling', '🎮 O‘yin o‘ynab tanga yig‘ing', '👑 Reytingda yuqoriga chiqing'], cta: 'Hoziroq qo‘shiling', button: '🔥 O‘ynash' },
+  ru: { lines: ['⚔️ Сражайтесь за свою страну', '🎮 Играйте и копите монеты', '👑 Поднимайтесь в рейтинге'], cta: 'Присоединяйтесь', button: '🔥 Играть' },
+  en: { lines: ['⚔️ Fight for your country', '🎮 Play games and collect coins', '👑 Climb the ranking'], cta: 'Join now', button: '🔥 Play' },
+} as const
+
 /** A Mini App link (t.me/bot/app) carries the code itself; otherwise the friend goes through /start in the bot. */
 async function referralLinkFor(env: Env, id: number): Promise<string | null> {
   const app = env.MINI_APP_URL?.trim().replace(/\/+$/, '');
@@ -111,7 +133,7 @@ async function referralLinkFor(env: Env, id: number): Promise<string | null> {
 
 /** The referrer is bound only when the account is first created, from signed data. */
 async function ensureUser(db: D1Database, { user, startParam }: Verified) {
-  const match = /^ref_(\d{1,15})$/.exec(startParam ?? '');
+  const match = /^ref_(\d{1,15})(?:_d\d{1,9})?$/.exec(startParam ?? '');
   const referrer = match ? Number(match[1]) : null;
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO users (telegram_id, first_name, username, referred_by)
@@ -244,20 +266,41 @@ const taskKey = (id: number, task: TaskId) => `task:${task}:${id}${TASKS[task].d
 async function listTasks(db: D1Database, id: number) {
   const ids = Object.keys(TASKS) as TaskId[];
   const done = await Promise.all(ids.map((t) => db.prepare('SELECT 1 AS x FROM ledger WHERE idem_key = ?').bind(taskKey(id, t)).first()));
-  return ids.map((t, i) => ({
-    id: t,
-    ...TASKS[t],
-    done: done[i] !== null,
-    ...(t === 'academy' ? { question: ACADEMY.question, options: ACADEMY.options } : {}),
-  }));
+  return ids.map((t, i) => ({ id: t, ...TASKS[t], done: done[i] !== null }));
 }
 
-async function claimTask(db: D1Database, id: number, task: TaskId, answer: unknown): Promise<Response> {
-  if (task === 'academy' && answer !== ACADEMY.answer) return json({ detail: 'Javob noto‘g‘ri. Yana urinib ko‘ring.' }, 400);
-  if (task === 'egg') {
-    const opened = await db.prepare('SELECT 1 AS x FROM ledger WHERE idem_key = ?').bind(`egg:${id}:${today()}`).first();
-    if (!opened) return json({ detail: 'Avval bugungi tuxumni oching.' }, 400);
+/** Server-side check for each task. Returns true when done, a Response when the check itself failed. */
+async function taskDone(db: D1Database, id: number, task: TaskId, env: { TELEGRAM_BOT_TOKEN?: string }): Promise<boolean | Response> {
+  if (task === 'sub_channel' || task === 'sub_group') {
+    // The group comes after the channel: its mission opens only once the channel mission is claimed.
+    if (task === 'sub_group' && !(await db.prepare('SELECT 1 AS x FROM ledger WHERE idem_key = ?').bind(taskKey(id, 'sub_channel')).first())) return false;
+    const chat = task === 'sub_channel' ? 'golden_egg_kanal' : 'golden_egg_chat';
+    const status = await joinReward(db, id, chat, env.TELEGRAM_BOT_TOKEN);
+    if (status === 'unavailable') return json({ detail: 'Telegram tekshiruvi hozir ishlamayapti.' }, 503);
+    if (status === 'busy') return json({ detail: 'Iltimos, bir oz kutib qayta urinib ko‘ring.' }, 409);
+    return status === 'ok' || status === 'claimed';
   }
+  if (task === 'first_egg') {
+    return !!(await db.prepare(`SELECT 1 AS x FROM ledger WHERE user_id = ?1 AND kind IN ${EGG_KINDS} LIMIT 1`).bind(id).first());
+  }
+  if (task === 'invite_5' || task === 'invite_10') {
+    const need = task === 'invite_5' ? 5 : 10;
+    return (await achievementProgress(db, id)).referrals >= need;
+  }
+  if (task === 'join_country') {
+    const row = await db.prepare('SELECT json_extract(data, \'$.country\') AS country FROM coin_wallets WHERE user_id = ?1').bind(id).first<{ country: string | null }>();
+    return !!row?.country;
+  }
+  if (task === 'join_clan') {
+    return !!(await db.prepare('SELECT 1 AS x FROM clan_members WHERE user_id = ?1').bind(id).first());
+  }
+  return false;
+}
+
+async function claimTask(db: D1Database, id: number, task: TaskId, env: { TELEGRAM_BOT_TOKEN?: string }): Promise<Response> {
+  const done = await taskDone(db, id, task, env);
+  if (done instanceof Response) return done;
+  if (!done) return json({ detail: TASK_HINT[task] }, 400);
   const { gold, xp } = TASKS[task];
   const result = await db.prepare('INSERT OR IGNORE INTO ledger (user_id, idem_key, kind, gold, xp, day) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(id, taskKey(id, task), `task_${task}`, gold, xp, today()).run();
@@ -761,8 +804,15 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   const route = `${request.method} ${url.pathname}`;
   const profile = () => getProfile(db, id, env);
 
-  if (route.startsWith('GET /api/admin/') || route === 'POST /api/admin/fraud/update' || route === 'POST /api/admin/fraud/scan' || route === 'POST /api/admin/governance/open' || route === 'POST /api/admin/governance/close') {
+  if (route.startsWith('GET /api/admin/') || route === 'POST /api/admin/fraud/update' || route === 'POST /api/admin/fraud/scan' || route === 'POST /api/admin/governance/open' || route === 'POST /api/admin/governance/close' || route === 'POST /api/admin/broadcast') {
     if (!isAdmin(env, id)) return json({ detail: 'Admin huquqi talab qilinadi.' }, 403);
+    if (route === 'GET /api/admin/broadcast') return json(await broadcastStatus(db));
+    if (route === 'POST /api/admin/broadcast') {
+      const result = await createBroadcast(db, ((await request.json().catch(() => null)) as { text?: unknown } | null)?.text);
+      if (result !== 'ok') return json({ detail: result === 'busy' ? 'Oldingi xabar hali yuborilmoqda.' : 'Xabar 1–3500 belgi bo‘lsin.' }, result === 'busy' ? 409 : 400);
+      await writeAdminAudit(db, id, 'broadcast.created', 'broadcast', null);
+      return json({ ok: true });
+    }
     if (route === 'POST /api/admin/fraud/scan') return runFraudScan(db, id);
     if (route === 'POST /api/admin/governance/open') return moderateGovernance(db, id, await request.json().catch(() => null), 'open');
     if (route === 'POST /api/admin/governance/close') return moderateGovernance(db, id, await request.json().catch(() => null), 'close');
@@ -784,6 +834,15 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     const wallet = await syncCoins(db, id, await request.json().catch(() => null));
     return wallet ? json(wallet) : json({ detail: 'Qayta urinib ko‘ring.' }, 409);
   }
+  if (route === 'POST /api/coins/send') return json(await sendCoins(db, id, await request.json().catch(() => null)));
+  if (route === 'POST /api/coins/game') {
+    const result = await playGame(db, id, await request.json().catch(() => null));
+    return result ? json(result) : json({ detail: 'Qayta urinib ko‘ring.' }, 409);
+  }
+  if (route === 'POST /api/countries') {
+    const body: any = await request.json().catch(() => null);
+    return json({ status: await createCountry(db, id, body?.name) });
+  }
   if (route === 'GET /api/coins/war') return json(await clanWar(db));
   if (route === 'POST /api/coins/join') {
     const body: any = await request.json().catch(() => null);
@@ -791,7 +850,13 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   }
   if (route === 'GET /api/coins/league') {
     const q = new URL(request.url).searchParams.get('l');
-    return json(await leagueBoard(db, id, q === null ? -1 : Number(q)));
+    const board = await leagueBoard(db, id, q === null ? -1 : Number(q));
+    const asked = Number(new URL(request.url).searchParams.get('c')) || 0;
+    const [invite] = asked ? await named(db, [{ code: `X${asked}` }]) : [];
+    const link = board.country?.startsWith('X') ? await referralLinkFor(env, id) : null;
+    const [own] = board.country ? await named(db, [{ code: board.country as string }]) : [];
+    return json({ ...board, ownName: own?.name ?? null, invite: invite?.name ? invite : null,
+      countryLink: link ? `${link}_d${board.country!.slice(1)}` : null });
   }
   if (route === 'POST /api/coins/chest') {
     const body: any = await request.json().catch(() => null);
@@ -814,6 +879,28 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     const body = await request.json().catch(() => null) as { id?: unknown } | null;
     if (typeof body?.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(body.id)) return json({ detail: 'Kampaniya ID noto‘g‘ri.' }, 400);
     return joinCampaign(db, id, body.id);
+  }
+  // Dark invite card with a button, shared through Telegram's own dialog.
+  if (route === 'POST /api/share/prepare') {
+    const link = await referralLinkFor(env, id), token = env.TELEGRAM_BOT_TOKEN?.trim()
+    if (!link || !token) return json({ detail: 'Referal havolasi hali sozlanmagan.' }, 503)
+    const lang = ((await request.json().catch(() => null)) as { lang?: unknown } | null)?.lang
+    const copy = SHARE_COPY[lang === 'uz' || lang === 'ru' ? lang : 'en']
+    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    // Bold title, emoji lines, and the link itself as the tappable call to action.
+    const caption = `<b>🥚🔥 GOLDEN EGG</b>\n\n${copy.lines.join('\n')}\n\n👇 <a href="${esc(link)}">${esc(copy.cta)}</a>`
+    const photo = `${url.origin}/share-card.jpg`
+    const res = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        user_id: id, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true,
+        result: { type: 'photo', id: 'invite', photo_url: photo, thumbnail_url: photo, photo_width: 1080, photo_height: 1080, caption, parse_mode: 'HTML',
+          reply_markup: { inline_keyboard: [[{ text: copy.button, url: link }]] } },
+      }),
+    })
+    const data = await res.json() as { ok?: boolean; result?: { id?: string }; description?: string }
+    if (!data.ok) { console.error('share card:', data.description); return json({ detail: 'Kartani tayyorlab bo‘lmadi.' }, 502) }
+    return json({ id: data.result?.id })
   }
   if (route === 'POST /api/events') {
     const body = await request.json().catch(() => null);
@@ -842,9 +929,9 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     return json({ reward: { gold: egg.gold, xp: egg.xp }, profile: await profile() });
   }
   if (route === 'POST /api/tasks/claim') {
-    const body = await request.json().catch(() => null) as { id?: unknown; answer?: unknown } | null;
+    const body = await request.json().catch(() => null) as { id?: unknown } | null;
     if (typeof body?.id !== 'string' || !Object.hasOwn(TASKS, body.id)) return json({ detail: 'Vazifa topilmadi.' }, 400);
-    return claimTask(db, id, body.id as TaskId, body.answer);
+    return claimTask(db, id, body.id as TaskId, env);
   }
   if (route === 'GET /api/echo') return json(await echoStatus(db, id));
   if (route === 'POST /api/echo/find') return echoFind(db, id);
@@ -855,6 +942,10 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /api/clan/join') return joinClan(db, id, await request.json().catch(() => null));
   if (route === 'POST /api/clan/leave') return leaveClan(db, id);
   if (route === 'POST /api/clan/kick') return kickClanMember(db, id, await request.json().catch(() => null));
+  if (route === 'POST /api/support') {
+    const r = await sendSupport(db, env.TELEGRAM_BOT_TOKEN, auth.user, await request.json().catch(() => null));
+    return json(r.detail ? { detail: r.detail } : { ok: true }, r.status);
+  }
   if (route === 'POST /api/settings') {
     const body = await request.json().catch(() => null) as { hidden?: unknown } | null;
     if (typeof body?.hidden !== 'boolean') return json({ detail: 'Noto‘g‘ri so‘rov.' }, 400);
@@ -866,8 +957,10 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
 }
 
 const app = {
-  async scheduled(_event: unknown, env: Env): Promise<void> {
-    await sendReminders(env, EGG_KINDS, today());
+  async scheduled(event: unknown, env: Env): Promise<void> {
+    if (await sendBroadcast(env)) return;
+    const hour = new Date((event as { scheduledTime?: number } | null)?.scheduledTime ?? Date.UTC(2000, 0, 1, 4)).getUTCHours();
+    if (hour >= 4 && hour <= 6) await sendReminders(env, EGG_KINDS, today());
   },
   // Errors and slow requests go to Workers Logs. No user data: method, path, status, time.
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -899,6 +992,7 @@ const app = {
       return botWebhook(request, {
         TELEGRAM_WEBHOOK_SECRET: await webhookSecret(env),
         MINI_APP_URL: env.MINI_APP_URL || url.origin,
+        TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN?.trim(),
         stats: async (uid) => {
           await ensureSchema(env.DB);
           return getProfile(env.DB, uid).catch(() => null);

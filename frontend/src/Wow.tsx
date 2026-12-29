@@ -1,6 +1,5 @@
 // V39 preview: visual effects and local missions. No GOLD/XP; rewards must come from the server.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { t } from './i18n'
 
 export type Hit = { n: number; x: number; y: number; power: number }
@@ -14,10 +13,8 @@ export function TapBurst({ hit }: { hit: Hit }) {
   </span>
 }
 
-// Cards clip and transform their children, so full-screen layers live in the app shell.
-export const overlay = (node: ReactNode) => createPortal(node, document.querySelector('.app-shell') ?? document.body)
-
-export const Confetti = () => <div className="wow-confetti" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={vars({ left: `${(i * 41) % 100}%`, '--d': `${(i % 6) * 0.08}s`, '--h': (i * 47) % 360 })}/>)}</div>
+import { Confetti, overlay } from './Overlay'
+export { Confetti, overlay }
 
 const MISSIONS = [
   { id: 'spark', icon: '▲', title: 'Birinchi uchqun', text: '25 marta tap', goal: 25, by: 'tap' },

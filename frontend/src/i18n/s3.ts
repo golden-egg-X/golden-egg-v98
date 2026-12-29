@@ -73,6 +73,8 @@ GOLD/XP berilmaydi.|No GOLD/XP awarded.|GOLD/XP не начисляются.|No 
 Jang|Battle|Бой|Batalla|نبرد|معركة|Tarung|Batalha|Savaş|Đấu
 Shaxta|Mine|Шахта|Mina|معدن|المنجم|Tambang|Mina|Maden|Mỏ
 Omad|Luck|Удача|Suerte|شانس|الحظ|Hoki|Sorte|Şans|May mắn
+O‘yinlar|Games|Игры|Juegos|بازی‌ها|الألعاب|Permainan|Jogos|Oyunlar|Trò chơi
+Tez kunda|Coming soon|Скоро|Próximamente|به‌زودی|قريبًا|Segera hadir|Em breve|Yakında|Sắp ra mắt
 Sir|Secret|Тайна|Secreto|راز|السر|Rahasia|Segredo|Sır|Bí mật
 Missiya|Mission|Миссия|Misión|مأموریت|المهمة|Misi|Missão|Görev|Sứ mệnh
 Karta|Cards|Карты|Cartas|کارت|البطاقات|Kartu|Cartas|Kartlar|Thẻ

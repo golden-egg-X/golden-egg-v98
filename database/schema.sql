@@ -56,3 +56,5 @@ CREATE TABLE admin_audit_logs (
 
 CREATE INDEX idx_referrals_inviter ON referrals(inviter_user_id);
 CREATE INDEX idx_game_events_user_created ON game_events(user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_coin_wallets_total ON coin_wallets(total);

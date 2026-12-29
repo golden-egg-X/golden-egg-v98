@@ -24,7 +24,7 @@ const text = (body: string, status = 200) =>
   new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
 /** GET /setup: botni shu Worker manziliga ulaydi. Faqat o'z manzilimizni yozadi. */
-export async function setup(origin: string, env: { DB: D1Database; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_WEBHOOK_SECRET?: string; MINI_APP_URL?: string }) {
+export async function setup(origin: string, env: { DB: D1Database; TELEGRAM_BOT_TOKEN?: string; TELEGRAM_WEBHOOK_SECRET?: string; MINI_APP_URL?: string; ADMIN_TELEGRAM_IDS?: string }) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) {
     // A name typed with spaces or lower case is a different variable; name the cause, never a value.
@@ -52,9 +52,21 @@ export async function setup(origin: string, env: { DB: D1Database; TELEGRAM_BOT_
     url: `${origin}/telegram/webhook`, secret_token: await webhookSecret(env), allowed_updates: ['message'],
   });
   if (!hook.ok) return text(`XATO: Telegram: ${hook.description ?? 'xato'}. Tokenni tekshiring.`, 502);
-  // Command menu in the chat: English by default, Uzbek and Russian by Telegram language.
-  const commands = [await call('setMyCommands', { commands: commandList('en') })];
-  for (const lang of ['uz', 'ru'] as const) commands.push(await call('setMyCommands', { commands: commandList(lang), language_code: lang }));
-  const menu = await call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Golden Egg', web_app: { url: origin } } });
-  return text(`OK: Baza tayyor\nOK: Bot ulandi\n${commands.every((c) => c.ok) ? 'OK:' : 'DIQQAT:'} Buyruqlar\n${menu.ok ? 'OK:' : 'DIQQAT:'} Menyu tugmasi\n\nEndi botga /start yozing.`);
+  // Command list for every private chat. The default list and the private-chat list are both written, so no narrower
+  // list can hide it. Any chat-only list left for an admin is cleared, so admins see exactly what everyone sees.
+  const lists: { ok: boolean; description?: string }[] = [];
+  for (const scope of [{ type: 'default' }, { type: 'all_private_chats' }]) {
+    lists.push(await call('setMyCommands', { commands: commandList('en'), scope }));
+    for (const lang of ['uz', 'ru'] as const) lists.push(await call('setMyCommands', { commands: commandList(lang), scope, language_code: lang }));
+  }
+  const admins = (env.ADMIN_TELEGRAM_IDS ?? '').split(',').map((v) => Number(v.trim())).filter((n) => Number.isSafeInteger(n) && n > 0);
+  for (const chat_id of admins) {
+    for (const language_code of [undefined, 'uz', 'ru'] as const) {
+      lists.push(await call('deleteMyCommands', { scope: { type: 'chat', chat_id }, ...(language_code ? { language_code } : {}) }));
+    }
+  }
+  // The menu button opens the command list for everyone. The Mini App opens from /start and the game button.
+  const menu = await call('setChatMenuButton', { menu_button: { type: 'commands' } });
+  for (const chat_id of admins) lists.push(await call('setChatMenuButton', { chat_id, menu_button: { type: 'commands' } }));
+  return text(`OK: Baza tayyor\nOK: Bot ulandi\n${lists.every((c) => c.ok) ? 'OK:' : 'DIQQAT:'} Buyruqlar hammaga\n${menu.ok ? 'OK:' : 'DIQQAT:'} Menyu tugmasi\n\nEndi botga /start yozing.`);
 }

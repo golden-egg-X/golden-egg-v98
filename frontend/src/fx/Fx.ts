@@ -2,23 +2,23 @@ import { createElement as h } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Bird, Bomb, Box, Check, ChevronDown, Circle, CircleDot, Crown, Diamond, Egg, Flame, Gem, LockOpen, Medal, Minus, Moon, Orbit, RefreshCw, Shield, Sparkle, Square, Star, Target, Trophy, Triangle, X, Zap } from 'lucide-react'
 type G = [LucideIcon, string, string, string?] // icon, light, deep, motion
-const G1 = '#ffe8a3', G2 = '#f59e0b'
+const G1 = '#FFCDD4', G2 = '#FF4B5C'
 // Bo'sh kalit yo'q: bo'sh qator regexda har belgi orasiga mos keladi. Takror kalit ham yo'q.
 const make = (keys: string, g: G) => keys.split(' ').filter(Boolean).map(k => [k, g] as const)
 const MAP = new Map<string, G>([
-  ...make('✦ ✧', [Sparkle, '#fff6c2', '#c084fc', 'twinkle']), ...make('★', [Star, G1, G2, 'twinkle']), ...make('☆', [Star, '#94a3b8', '#475569']),
-  ...make('◇', [Egg, G1, G2, 'float']), ...make('◢', [Egg, '#fef9c3', '#eab308', 'float']), ...make('⌁', [Zap, '#fef08a', '#f97316', 'pulse']),
-  ...make('⬢', [Flame, '#fde047', '#ef4444', 'pulse']), ...make('⊛', [Flame, '#fde68a', '#ea580c', 'pulse']), ...make('⬡', [Orbit, '#a5f3fc', '#7c3aed', 'float']),
-  ...make('⬥', [Gem, '#cffafe', '#0ea5e9', 'pulse']), ...make('◆', [LockOpen, '#bbf7d0', '#16a34a']), ...make('◒', [Trophy, G1, G2]),
-  ...make('□', [Medal, '#f8fafc', '#94a3b8']), ...make('■', [Medal, '#fed7aa', '#b45309']), ...make('⬣', [Crown, G1, G2, 'float']),
-  ...make('◉', [Target, '#e0f2fe', '#0284c7']), ...make('⊕', [RefreshCw, '#a7f3d0', '#0d9488']), ...make('✓', [Check, '#bbf7d0', '#16a34a']),
-  ...make('⊗', [X, '#fecaca', '#dc2626']), ...make('◤', [Box, '#cbd5e1', '#64748b']), ...make('◐', [Bomb, '#cbd5e1', '#334155', 'pulse']),
-  ...make('◣', [Shield, '#fed7aa', '#ea580c']), ...make('◥', [Shield, '#e0f2fe', '#0284c7']), ...make('⌬', [Bird, '#fde047', '#ef4444', 'pulse']),
-  ...make('▲', [Triangle, '#fde68a', '#d97706']), ...make('▼', [ChevronDown, '#fecaca', '#b91c1c']), ...make('●', [Circle, '#fef3c7', '#d97706']),
-  ...make('○', [CircleDot, '#fef3c7', '#d97706']), ...make('▣', [Square, '#e2e8f0', '#475569']),
-  ...make('◑', [Moon, '#fef3c7', '#d97706']), ...make('◓', [Moon, '#e0e7ff', '#4f46e5']), ...make('◍', [Circle, '#bbf7d0', '#15803d']),
-  ...make('◎', [CircleDot, '#bae6fd', '#0369a1']), ...make('◭', [Triangle, '#f5d0fe', '#a21caf']), ...make('◮', [ChevronDown, '#f5d0fe', '#a21caf']),
-  ...make('▰', [Minus, '#fde68a', '#d97706']), ...make('▱', [Minus, '#e2e8f0', '#64748b']), ...make('◈', [Diamond, '#cffafe', '#0891b2']),
+  ...make('✦ ✧', [Sparkle, '#FFCDD4', '#C8DCFF', 'twinkle']), ...make('★', [Star, G1, G2, 'twinkle']), ...make('☆', [Star, '#6EA0FF', '#2F6BFF']),
+  ...make('◇', [Egg, G1, G2, 'float']), ...make('◢', [Egg, '#FFCDD4', '#FF4B5C', 'float']), ...make('⌁', [Zap, '#FFCDD4', '#FF4B5C', 'pulse']),
+  ...make('⬢', [Flame, '#FF4B5C', '#FF4B5C', 'pulse']), ...make('⊛', [Flame, '#FFCDD4', '#FF4B5C', 'pulse']), ...make('⬡', [Orbit, '#B9F5D9', '#6EA0FF', 'float']),
+  ...make('⬥', [Gem, '#B9F5D9', '#3DDC97', 'pulse']), ...make('◆', [LockOpen, '#B9F5D9', '#0E3B2A']), ...make('◒', [Trophy, G1, G2]),
+  ...make('□', [Medal, '#C8DCFF', '#6EA0FF']), ...make('■', [Medal, '#FFCDD4', '#E0283A']), ...make('⬣', [Crown, G1, G2, 'float']),
+  ...make('◉', [Target, '#C8DCFF', '#2F6BFF']), ...make('⊕', [RefreshCw, '#B9F5D9', '#0E3B2A']), ...make('✓', [Check, '#B9F5D9', '#0E3B2A']),
+  ...make('⊗', [X, '#FFCDD4', '#FF4B5C']), ...make('◤', [Box, '#C8DCFF', '#6EA0FF']), ...make('◐', [Bomb, '#C8DCFF', '#2F6BFF', 'pulse']),
+  ...make('◣', [Shield, '#FFCDD4', '#FF4B5C']), ...make('◥', [Shield, '#C8DCFF', '#2F6BFF']), ...make('⌬', [Bird, '#FF4B5C', '#FF4B5C', 'pulse']),
+  ...make('▲', [Triangle, '#FFCDD4', '#E0283A']), ...make('▼', [ChevronDown, '#FFCDD4', '#E0283A']), ...make('●', [Circle, '#FFCDD4', '#E0283A']),
+  ...make('○', [CircleDot, '#FFCDD4', '#E0283A']), ...make('▣', [Square, '#C8DCFF', '#2F6BFF']),
+  ...make('◑', [Moon, '#FFCDD4', '#E0283A']), ...make('◓', [Moon, '#C8DCFF', '#6EA0FF']), ...make('◍', [Circle, '#B9F5D9', '#0E3B2A']),
+  ...make('◎', [CircleDot, '#C8DCFF', '#2F6BFF']), ...make('◭', [Triangle, '#C8DCFF', '#2F6BFF']), ...make('◮', [ChevronDown, '#C8DCFF', '#2F6BFF']),
+  ...make('▰', [Minus, '#FFCDD4', '#E0283A']), ...make('▱', [Minus, '#C8DCFF', '#6EA0FF']), ...make('◈', [Diamond, '#B9F5D9', '#0E3B2A']),
 ])
 const bare = (s: string) => s.replace(/\uFE0F/g, '')
 const LOOK = new Map([...MAP].map(([k, v]) => [bare(k), v]))

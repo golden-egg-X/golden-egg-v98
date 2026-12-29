@@ -5,9 +5,9 @@ import { Mine } from './Mine'
 import { MeteorCatch } from './Meteor'
 import { RiftRun } from './RiftRun'
 import { t, tx } from './i18n'
-import { Confetti, Missions, overlay } from './Wow'
+import { Confetti, overlay } from './Overlay'
 
-const TABS = [['jang', '◓', 'Jang'], ['shaxta', '◍', 'Shaxta'], ['omad', '◎', 'Omad'], ['sir', '▰', 'Sir'], ['missiya', '▱', 'Missiya'], ['karta', '◭', 'Karta'], ['koinot', '□', 'Koinot']] as const
+const TABS = [['jang', '◓', 'Jang'], ['shaxta', '◍', 'Shaxta'], ['omad', '◎', 'Omad'], ['sir', '▰', 'Sir'], ['missiya', '▱', 'Sandiq'], ['koinot', '□', 'Koinot']] as const
 export type View = typeof TABS[number][0]
 
 const SYMBOLS = ['◉', '◮', '◈', '■', '⬢', '⬡']
@@ -49,7 +49,7 @@ function Cipher({ day }: { day: string }) {
   </section>
 }
 
-function Cards() {
+export function Cards() {
   const total = totalTaps()
   return <section className="ge-feature-card">
     <div className="ge-feature-kicker">{t('KOLLEKSIYA · {0}/{1}', CARDS.filter(c => total >= c[2]).length, CARDS.length)}</div>
@@ -59,15 +59,14 @@ function Cards() {
   </section>
 }
 
-export function Hub({ day, taps, combo, xp, player, sync, children }: { day: string; taps: number; combo: number; xp: number; player: string; sync: BossSync; children: ReactNode }) {
+export function Hub({ day, taps, sync, children }: { day: string; taps: number; sync: BossSync; children: ReactNode }) {
   const [view, setView] = useState<View>('jang')
   return <div className="hub">
     <nav className="hub-tabs" aria-label={t('O‘yin markazi')}>{TABS.map(([id, icon, label]) => <button type="button" key={id} className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => setView(id)}><span>{icon}</span>{t(label)}</button>)}</nav>
     <Arcade key={`arc-${day}`} day={day} taps={taps} view={view} sync={sync}/>
     <Mine day={day} taps={taps} active={view === 'shaxta'}/>
     <div hidden={view !== 'sir'}><Cipher key={day} day={day}/><RiftRun/></div>
-    <div hidden={view !== 'missiya'}><Missions key={day} day={day} taps={taps} combo={combo}/><MeteorCatch/></div>
-    {view === 'karta' && <Cards/>}
+    <div hidden={view !== 'missiya'}><MeteorCatch/></div>
     <div hidden={view !== 'koinot'}>{children}</div>
   </div>
 }

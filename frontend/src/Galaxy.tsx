@@ -21,7 +21,7 @@ export function Galaxy({ data, share }: { data: LeagueData; share: (text: string
   return <>
     <h3>{T.road}</h3>
     {EVOLUTIONS.map((e, n) => <div className={n <= stage ? 'gx on' : 'gx'} key={e.need}>
-      <i style={{ background: `radial-gradient(circle at 35% 30%, ${e.color}, #05040a 75%)` }} />
+      <i style={{ background: `radial-gradient(circle at 35% 30%, ${e.color}, #070910 75%)` }} />
       <span>{e.name[i]}<small>{fmt(Math.min(data.mine, e.need))} / {fmt(e.need)} {T.coins}</small></span>
     </div>)}
     <h3>{T.found} {found.filter(([need, have]) => have >= need).length}/{found.length}</h3>

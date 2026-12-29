@@ -1,9 +1,11 @@
+import { friendRate } from '../frontend/src/economy.ts'
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker, { levelFor, rankFor } from '../cloudflare/worker.ts';
+import { sendBroadcast } from '../cloudflare/broadcast.ts';
 
 const TOKEN = '123:test-token';
 
@@ -73,34 +75,42 @@ test('each user has own balance; egg only once per day, even concurrently', asyn
   assert.equal((await call('/api/me', initData(11))).body.gold, 0);
 });
 
-test('tasks are validated on the server and paid once', async () => {
+test('tasks are checked on the server and paid once', async () => {
   const call = app(), me = initData(20);
-  const claim = (id: string, answer?: number) => call('/api/tasks/claim', me, { id, answer });
-  assert.equal((await claim('egg')).status, 400);
+  const claim = (id: string) => call('/api/tasks/claim', me, { id });
+  assert.equal((await claim('first_egg')).status, 400);
   await call('/api/game/open-egg', me, {});
-  assert.equal((await claim('egg')).status, 200);
-  assert.equal((await claim('egg')).status, 409);
-  assert.equal((await claim('academy', 2)).status, 400);
-  assert.equal((await claim('academy', 0)).status, 200);
+  assert.equal((await claim('first_egg')).status, 200);
+  assert.equal((await claim('first_egg')).status, 409);
+  assert.equal((await claim('join_clan')).status, 400);
+  assert.equal((await claim('invite_5')).status, 400);
   assert.equal((await claim('toString')).status, 400);
-  assert.equal((await call('/api/me', me)).body.xp, 45);
+  assert.equal((await call('/api/me', me)).body.xp, 15);
 });
 
-test('referral pays 100 on day 2, then 200 on day 3 and 300 on day 7, once each', async () => {
+test('referral no longer pays GOLD; verified referrals are still counted', async () => {
   mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 1, 12) });
   try {
     const call = app();
     await call('/api/me', initData(1));
-    const gold = async () => (await call('/api/me', initData(1))).body.gold;
-    const seen: number[] = [];
-    for (let day = 0; day < 9; day++) {
-      const friend = initData(2, { startParam: 'ref_1' });
-      await call('/api/game/open-egg', friend, {});
-      seen.push(await gold());
+    for (let day = 0; day < 3; day++) {
+      await call('/api/game/open-egg', initData(2, { startParam: 'ref_1' }), {});
       mock.timers.tick(86_400_000);
     }
-    assert.deepEqual(seen, [0, 100, 300, 300, 300, 300, 600, 600, 600]);
+    const me = (await call('/api/me', initData(1))).body;
+    assert.equal(me.gold, 0);
+    assert.equal(me.referrals, 1);
   } finally { mock.timers.reset(); }
+});
+
+test('friend payout tiers: the rate depends on the total count of active friends', () => {
+  assert.equal(friendRate(1), 15_000);
+  assert.equal(friendRate(50), 15_000);
+  assert.equal(friendRate(51), 20_000);
+  assert.equal(friendRate(100), 20_000);
+  assert.equal(friendRate(101), 25_000);
+  assert.equal(friendRate(200), 25_000);
+  assert.equal(friendRate(201), 30_000);
 });
 
 test('no self-referral and no late referrer binding', async () => {
@@ -318,7 +328,7 @@ test('referral abuse: first referrer wins and replayed data pays once', async ()
     }
   } finally { mock.timers.reset(); }
   await call('/api/me', initData(3, { startParam: 'ref_2' }));
-  assert.equal((await call('/api/me', initData(1))).body.gold, 100);
+  assert.equal((await call('/api/me', initData(1))).body.referrals, 1);
   assert.equal((await call('/api/me', initData(2))).body.invited, 0);
 });
 
@@ -781,6 +791,7 @@ test('daily reminder: once a day, skips opened eggs, respects /stop and blocked 
   await api(2, '/api/game/open-egg', {});
   await say(3, '/stop');
   await say(3, '/start'); // /start must not undo the player's choice
+  sent.length = 0; // /start sends its own card; count reminders only
   await worker.scheduled(null, env);
   await worker.scheduled(null, env);
   assert.deepEqual(sent, [1]);
@@ -808,4 +819,88 @@ test('Echo Hunt: signal is found once per day, lore is server-side, no rewards',
   assert.equal(me.body.gold, before.body.gold, 'echo must not pay GOLD');
   assert.equal(me.body.xp, before.body.xp, 'echo must not pay XP');
   assert.equal((await call('/api/echo', initData(21))).body.found, false, 'signal is per player');
+});
+
+test('o‘yin mukofoti: kuniga 3 raund, start siz mukofot yo‘q', async () => {
+  const call = app(), me = initData(9901), game = (body: unknown) => call('/api/coins/game', me, body);
+  assert.equal((await game({ game: 'tower', score: 5 })).status, 409);
+  const real = Date.now; let now = real(); Date.now = () => now;
+  try {
+    for (let i = 0; i < 4; i++) {
+      assert.equal((await game({ game: 'tower' })).status, 200);
+      now += 60_000;
+      const r = (await game({ game: 'tower', score: 999 })).body;
+      assert.equal(r.reward, i < 3 ? 5000 : 0);
+    }
+  } finally { Date.now = real; }
+});
+
+test('tanga o‘tkazish: ikkala balans o‘zgaradi, total ham ko‘chadi, takror o‘tmaydi', async () => {
+  const env: any = { DB: d1(), TELEGRAM_BOT_TOKEN: TOKEN };
+  const call = async (user: number, path: string, body?: unknown) => (await worker.fetch(new Request(`https://x.dev${path}`, {
+    method: body === undefined ? 'GET' : 'POST', headers: { authorization: `tma ${initData(user)}` }, body: body === undefined ? undefined : JSON.stringify(body) }), env)).json() as Promise<any>;
+  for (const u of [801, 802]) { await call(u, '/api/me'); await call(u, '/api/coins', { taps: 0 }); }
+  await env.DB.prepare("UPDATE coin_wallets SET data = json_set(data, '$.coins', 5000, '$.total', 5000, '$.tapDays', 2), total = 5000 WHERE user_id = 801").run();
+  const send = (body: unknown) => call(801, '/api/coins/send', body);
+  assert.equal((await send({ to: 802 })).name, 'U802');
+  assert.equal((await send({ to: 802, amount: 9000, key: 'a' })).error, 'funds');
+  assert.equal((await send({ to: 802, amount: 2000, key: 'b' })).coins, 3000);
+  assert.equal((await send({ to: 802, amount: 2000, key: 'b' })).error, 'repeat');
+  const other = await call(802, '/api/coins/send', {});
+  assert.equal(other.coins, 2000);
+  const rows = (await env.DB.prepare('SELECT user_id, total FROM coin_wallets ORDER BY user_id').all()).results;
+  assert.deepEqual(rows.map((r: any) => r.total), [3000, 2000]);
+  const war = (await env.DB.prepare("SELECT json_extract(data, '$.total') - json_extract(data, '$.base') AS s FROM coin_wallets ORDER BY user_id").all()).results;
+  assert.equal(war[1].s, 1000);
+  assert.equal((await send({ to: 802, amount: 3000, key: 'c' })).coins, 0);
+});
+
+test('setup opens the command list for every user and clears admin-only command lists', async () => {
+  const env: any = { DB: d1(), TELEGRAM_BOT_TOKEN: TOKEN, ADMIN_TELEGRAM_IDS: '42' };
+  const calls: any[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response('{"ok":true}'); }) as any;
+  try {
+    assert.equal((await worker.fetch(new Request('https://x.dev/setup'), env)).status, 200);
+  } finally {
+    globalThis.fetch = original;
+  }
+  const called = (name: string) => calls.filter(c => c.url.endsWith(`/${name}`));
+  assert.ok(called('setMyCommands').some(c => c.body.scope?.type === 'all_private_chats'));
+  assert.ok(called('setMyCommands').some(c => c.body.scope?.type === 'default' && c.body.language_code === 'uz'));
+  assert.ok(called('deleteMyCommands').some(c => c.body.scope?.type === 'chat' && c.body.scope.chat_id === 42));
+  assert.ok(called('setChatMenuButton').some(c => c.body.chat_id === undefined && c.body.menu_button?.type === 'commands'));
+  assert.ok(called('setChatMenuButton').some(c => c.body.chat_id === 42 && c.body.menu_button?.type === 'commands'));
+})
+
+test('admin broadcast: only admins can queue it, one at a time, and every player gets it in batches', async () => {
+  const database = d1();
+  const env: any = { DB: database, TELEGRAM_BOT_TOKEN: TOKEN, ADMIN_TELEGRAM_IDS: '9901' };
+  const req = async (id: number, path: string, body?: unknown) => {
+    const res = await worker.fetch(new Request(`https://x.dev${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { authorization: `tma ${initData(id)}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }), env);
+    return { status: res.status, body: await res.json() as any };
+  };
+  await req(9901, '/api/me');
+  for (let i = 1; i <= 45; i++) await database.prepare('INSERT INTO users (telegram_id, first_name) VALUES (?1, ?2)').bind(7000 + i, `p${i}`).run();
+  assert.equal((await req(7001, '/api/admin/broadcast', { text: 'Salom' })).status, 403);
+  assert.equal((await req(9901, '/api/admin/broadcast', { text: '   ' })).status, 400);
+  assert.equal((await req(9901, '/api/admin/broadcast', { text: 'Salom' })).status, 200);
+  assert.equal((await req(9901, '/api/admin/broadcast', { text: 'Ikkinchi' })).status, 409);
+  const sent: number[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (_url: any, init: any) => { sent.push(JSON.parse(init.body).chat_id); return new Response('{"ok":true}'); }) as any;
+  try {
+    assert.equal(await sendBroadcast(env), true);
+    assert.equal(sent.length, 40);
+    assert.equal(await sendBroadcast(env), true);
+    assert.equal(sent.length, 46);
+    assert.equal(await sendBroadcast(env), false);
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.deepEqual(await req(9901, '/api/admin/broadcast'), { status: 200, body: { id: 1, sent: 46, failed: 0, done: 1 } });
 });

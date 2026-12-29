@@ -1,13 +1,28 @@
 import { Leagues } from './Leagues'
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { invitedTo } from './invite'
+import { Invite } from './FriendReward'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Egg, Home, ListTodo, Users, Trophy, UserRound, Gift, Crown, ChevronRight, Sparkles, Vote } from 'lucide-react'
 import { TapHome } from './TapHome'
+import { Boundary } from './Boundary'
+import Support from './Support'
 import { GoldenReveal, type Reward } from './Reveal'
-import { LANGS, applyLang, getLang, saveLang, t, tx, type Lang } from './i18n'
+import { LANGS, applyLang, getLang, loadLang, saveLang, t, tx, type Lang } from './i18n'
 
-// The World tab (mini games) is downloaded only when the player opens it.
-const Hub = lazy(() => import('./Hub').then(m => ({ default: m.Hub })))
-const CosmicHub = lazy(() => import('./Cosmic').then(m => ({ default: m.CosmicHub })))
+// Screens other than Home are separate files: the app opens sooner, and they are fetched while the phone is idle.
+const loaders = {
+  soon: () => import('./Soon'),
+  send: () => import('./Transfer'),
+  broadcast: () => import('./Broadcast'),
+  quests: () => import('./Quests').then(m => ({ default: m.Starfall })),
+  airdrop: () => import('./Airdrop').then(m => ({ default: m.Airdrop })),
+  rules: () => import('./Rules').then(m => ({ default: m.Rules })),
+}
+function later<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  const Screen = lazy(load) as unknown as ComponentType<P>
+  return (props: P) => <Suspense fallback={<p className="muted">{t('Yuklanmoqda...')}</p>}><Screen {...props}/></Suspense>
+}
+const Transfer = later(loaders.send), Soon = later(loaders.soon), Broadcast = later(loaders.broadcast), Starfall = later(loaders.quests), Airdrop = later(loaders.airdrop), Rules = later(loaders.rules)
 
 type Profile = { username: string; gold: number; xp: number; level: number; rank: string; invited: number; referrals: number; hidden: boolean; eggOpened: boolean; referralLink: string | null }
 type TaskItem = { id: string; title: string; gold: number; xp: number; done: boolean; question?: string; options?: string[] }
@@ -18,7 +33,7 @@ type ClanEvent = { action: 'created' | 'joined' | 'left' | 'kicked'; created_at:
 type Funnel = { shares: number; registered: number; verified: number; active: number; criteria: { verified: string; active: string } }
 type Row = { position: number; name: string; score: number; me: boolean; mine?: boolean; members?: number }
 type EggInfo = { id: string; title: string; gold: number; xp: number; need: string; unlocked: boolean; items: { name: string; at: number; owned: boolean }[] }
-type Board = 'league' | 'referral' | 'clan'
+type Board = 'league' | 'war' | 'referral' | 'clan'
 type Campaign = { id: string; title: string; description: string; starts_at: string | null; ends_at: string | null; goal_count: number | null; participants: number; joined: boolean; my_status: string | null }
 type AdminMetrics = { period_days: number; users: { total: number; new: number }; events: { event_name: string; count: number }[]; campaigns: { id: string; title: string; participants: number; qualified: number }[]; referral_funnel: { verified: number; retained_day3: number; retained_day7: number }; fraud_queue: { status: string; severity: string; count: number }[] }
 type FraudFlag = { id: number; reason_code: string; severity: string; status: string; created_at: string }
@@ -27,9 +42,26 @@ type Proposal = { id: number; title: string; description: string; category: stri
 declare global { interface Window { Telegram?: { WebApp?: { initData: string; ready(): void; expand(): void; openTelegramLink?(url: string): void; disableVerticalSwipes?(): void } } } }
 
 // SQLite stores UTC as "YYYY-MM-DD HH:MM:SS"; without the T and Z phones read it wrongly.
+const arr = <T,>(v: T[] | null | undefined): T[] => Array.isArray(v) ? v : []
 const utc = (s: string) => new Date(s.includes('T') ? s : `${s.replace(' ', 'T')}Z`)
 
 const API = import.meta.env.VITE_API_BASE ?? ''
+// Boshlang‘ich token taqsimoti: reja, tasdiqlanmagan. Jami 500 000 000 (60 + 15 + 10 + 10 + 5 = 100%).
+const TOKEN_TOTAL = 500_000_000
+const TOKEN_PLAN: [string, number][] = [['Airdrop va o‘yinchilar', 300_000_000], ['Loyiha rivoji va ekotizim', 75_000_000], ['Likvidlik', 50_000_000], ['Jamoa', 50_000_000], ['Marketing va hamkorlik', 25_000_000]]
+
+// Ulashish matni: kartochka chiqmasa ham xuddi kartochkadagidek chiqadi. Havolani Telegram o‘zi oxiriga qo‘shadi.
+const SHARE_LINES: Record<string, [string[], string]> = {
+  uz: [['⚔️ Davlatingiz uchun jang qiling', '🎮 O‘yin o‘ynab tanga yig‘ing', '👑 Reytingda yuqoriga chiqing'], 'Hoziroq qo‘shiling'],
+  ru: [['⚔️ Сражайтесь за свою страну', '🎮 Играйте и копите монеты', '👑 Поднимайтесь в рейтинге'], 'Присоединяйтесь'],
+  en: [['⚔️ Fight for your country', '🎮 Play games and collect coins', '👑 Climb the ranking'], 'Join now'],
+}
+// Plain text cannot be bold, so the title uses Unicode bold letters.
+const boldTitle = (v: string) => v.replace(/[A-Z]/g, c => String.fromCodePoint(0x1D400 + c.charCodeAt(0) - 65))
+const shareText = () => {
+  const [lines, cta] = SHARE_LINES[getLang()] ?? SHARE_LINES.en
+  return [`🥚🔥 ${boldTitle('GOLDEN EGG')}`, '', ...lines, '', `👇 ${cta}`].join('\n')
+}
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
   const initData = window.Telegram?.WebApp?.initData
@@ -37,13 +69,18 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   const ctrl = new AbortController()
   const timeout = window.setTimeout(() => ctrl.abort(), 15000)
   try {
-    const res = await fetch(`${API}${path}`, {
+    const send = () => fetch(`${API}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: initData ? { authorization: `tma ${initData}` } : {},
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: ctrl.signal,
       // Taps sent while the app is closing must still reach the server.
       keepalive: path === '/api/coins',
+    })
+    const res = await send().catch(async e => {
+      if (body !== undefined || ctrl.signal.aborted) throw e
+      await new Promise(done => window.setTimeout(done, 600))
+      return send()
     }).catch(() => { throw new Error('Server bilan bog‘lanib bo‘lmadi.') })
     const data = await res.json().catch(() => null)
     if (!res.ok || data === null) throw new Error(data?.detail ?? 'API so‘rovini bajarib bo‘lmadi.')
@@ -54,8 +91,10 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
 }
 
 // Some WebViews block storage; the game must still open.
+if (invitedTo()) { try { sessionStorage.setItem('ge-lg-tab', '1') } catch { /* default tab */ } }
 const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* memory only */ } }
+document.documentElement.dataset.realm = read('golden-egg-realm') || 'golden'
 // Same UTC day as the server.
 const utcDay = (at = Date.now()) => new Date(at).toISOString().slice(0, 10)
 // Show the last known profile at once instead of a loading screen; the server answer replaces it.
@@ -69,25 +108,28 @@ const cachedProfile = (): Profile | null => {
 }
 
 export default function App() {
-  const [tab, setTab] = useState('home')
+  const [tab, setTab] = useState(() => invitedTo() ? 'ranking' : 'home')
   const [lang, setLang] = useState<Lang>(getLang)
   applyLang(lang)
-  const pickLang = (next: Lang) => { saveLang(next); setLang(next) }
+  const wanted = useRef(lang)
+  const pickLang = (next: Lang) => {
+    wanted.current = next
+    loadLang(next).then(() => { if (wanted.current === next) { saveLang(next); setLang(next) } })
+      .catch(() => setMessage('Server bilan bog‘lanib bo‘lmadi.'))
+  }
   const [profile, setProfile] = useState<Profile | null>(cachedProfile)
   useEffect(() => { if (profile) write(profileKey(), JSON.stringify({ day: utcDay(), profile })) }, [profile])
-  // Fetch the other screens while the phone is idle, so tabs open without a wait.
   useEffect(() => {
-    const preload = () => { import('./Hub').catch(() => {}); import('./Cosmic').catch(() => {}) }
-    const idle = (window as any).requestIdleCallback as ((f: () => void, o?: { timeout: number }) => number) | undefined
-    if (idle) { idle(preload, { timeout: 3000 }); return }
-    const timer = window.setTimeout(preload, 1500)
+    const timer = window.setTimeout(() => { for (const load of Object.values(loaders)) load().catch(() => {}) }, 1500)
     return () => window.clearTimeout(timer)
   }, [])
   const [tasks, setTasks] = useState<TaskItem[]>([])
   const [eggs, setEggs] = useState<EggInfo[]>([])
   const [eggType, setEggType] = useState('bronze')
   const [board, setBoard] = useState<Board>('league')
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [boards, setBoards] = useState<Partial<Record<Board, Row[]>>>({})
+  const rows = boards[board] ?? null
+  const [rowsTry, setRowsTry] = useState(0)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -107,25 +149,26 @@ export default function App() {
   const [proposalTitle, setProposalTitle] = useState('')
   const [proposalDescription, setProposalDescription] = useState('')
   const [proposalCategory, setProposalCategory] = useState('community')
-  const [echoOpen, setEchoOpen] = useState(false)
   // Echo Hunt: the server decides whether today's signal is found and what its fragment says.
   const [echo, setEcho] = useState<{ found: boolean; lore: string | null }>({ found: false, lore: null })
   useEffect(() => { api<{ found: boolean; lore: string | null }>('/api/echo').then(setEcho).catch(() => {}) }, [])
-  const findEcho = async () => {
-    if (echo.found) { setEchoOpen(v => !v); return }
+  // Resolves true when today's signal is known; the Home screen opens its lore sheet then.
+  const findEcho = async (): Promise<boolean> => {
+    if (echo.found) return true
     try {
       const r = await api<{ found: boolean; lore: string }>('/api/echo/find', {})
       setEcho({ found: true, lore: r.lore })
-      setEchoOpen(true)
+      return true
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Xatolik yuz berdi.')
+      return false
     }
   }
   const [selectedRealm, setSelectedRealm] = useState('golden')
   // Egg-opening reveal: the card shows only the reward the server returned.
   const [reveal, setReveal] = useState<{ reward: Reward | null } | null>(null)
 
-  const [motion, setMotion] = useState(() => read('golden-egg-motion') ?? (read('golden-egg-calm') === '1' ? 'off' : 'full'))
+  const [motion, setMotion] = useState(() => read('golden-egg-motion') ?? (read('golden-egg-calm') === '1' ? 'off' : ((navigator as any).deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'full'))
   const [haptic, setHaptic] = useState(() => read('golden-egg-haptic') === '1')
   const [hiddenPage, setHiddenPage] = useState(false)
   const [tasksReady, setTasksReady] = useState(false)
@@ -137,8 +180,18 @@ export default function App() {
   }, [])
   // In the background no animation runs: saves CPU and battery in Telegram.
   useEffect(() => { document.documentElement.classList.toggle('page-hidden', hiddenPage) }, [hiddenPage])
+  // Back from Telegram (e.g. after joining a channel): refresh the open list without reopening the page.
+  const wasHidden = useRef(false)
+  useEffect(() => {
+    if (hiddenPage) { wasHidden.current = true; return }
+    if (!wasHidden.current) return
+    wasHidden.current = false
+    if (tab === 'tasks' || tab === 'friends') void load()
+    if (tab === 'ranking') setRowsTry(n => n + 1)
+  }, [hiddenPage])
   const [taskView, setTaskView] = useState<'daily' | 'ach' | 'col'>('daily')
   const [friendView, setFriendView] = useState<'invite' | 'clan'>('invite')
+  const [rulesOpen, setRulesOpen] = useState(false)
   useEffect(() => {
     if (!message) return
     const timer = window.setTimeout(() => setMessage(''), 3000)
@@ -151,32 +204,33 @@ export default function App() {
   }, [tab])
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'Xatolik yuz berdi.')
 
+  const loadSeq = useRef(0)
   async function load() {
+    const seq = ++loadSeq.current
     setError('')
     try {
       const me = api<Profile>('/api/me').then(setProfile)
       if (tab === 'home') await Promise.all([me, api<EggInfo[]>('/api/eggs').then(setEggs)])
       else await me
-      if (tab === 'friends') {
-        const active = await api<Campaign[]>('/api/campaigns')
-        setCampaigns(active)
-        if (active.length) api('/api/events', { event: 'campaign_viewed', source: 'friends' }).catch(() => {})
-        await loadFunnel()
-        const loaded = (await api<{ clan: Clan | null }>('/api/clan')).clan
-        setClan(loaded)
-        if (loaded?.role === 'owner') setClanEvents((await api<{ events: ClanEvent[] }>('/api/clan/audit')).events)
-        else setClanEvents([])
-      }
+      // Independent blocks load side by side; one slow request must not delay the others.
+      if (tab === 'friends') await Promise.all([
+        api<Campaign[]>('/api/campaigns').then(active => {
+          setCampaigns(arr(active))
+          if (arr(active).length) api('/api/events', { event: 'campaign_viewed', source: 'friends' }).catch(() => {})
+        }),
+        loadFunnel(),
+        api<{ clan: Clan | null }>('/api/clan').then(r => showClan(r.clan)),
+      ])
       if (tab === 'dao') {
-        setProposals((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals)
+        setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
         setProposalsReady(true)
       }
       if (tab === 'tasks') await Promise.all([
-        api<TaskItem[]>('/api/tasks').then(list => { setTasks(list); setTasksReady(true) }),
+        api<TaskItem[]>('/api/tasks').then(list => { setTasks(arr(list)); setTasksReady(true) }),
         api<Achievement[]>('/api/achievements').then(setAchievements),
         api<EggInfo[]>('/api/eggs').then(setEggs),
       ])
-    } catch (e) { fail(e) }
+    } catch (e) { if (seq === loadSeq.current) fail(e) }
   }
   // A funnel failure stays inside its own block so sharing keeps working.
   async function loadFunnel() {
@@ -194,8 +248,8 @@ export default function App() {
     // Full screen, locked to the game. Each call is optional: old Telegram versions throw or lack it.
     const x = tg as any
     for (const run of [() => x?.isVersionAtLeast?.('8.0') && /android|ios/.test(x.platform) && x.requestFullscreen(),
-      () => x?.enableClosingConfirmation(), () => x?.setHeaderColor('#05040a'),
-      () => x?.setBackgroundColor('#05040a'), () => x?.setBottomBarColor?.('#05040a')]) { try { run() } catch { /* unsupported */ } }
+      () => x?.enableClosingConfirmation(), () => x?.setHeaderColor('#070910'),
+      () => x?.setBackgroundColor('#070910'), () => x?.setBottomBarColor?.('#070910')]) { try { run() } catch { /* unsupported */ } }
     // Fast tapping must not swipe the Mini App closed (older Telegram versions lack this).
     try { tg?.disableVerticalSwipes?.() } catch { /* unsupported */ }
     // Once per day per device: enough for statistics, and it spares D1 writes.
@@ -218,15 +272,15 @@ export default function App() {
     load()
   }, [day, shownDay])
   useEffect(() => {
-    if (tab !== 'profile') return
+    if (tab !== 'profile' || adminAccess === 'denied') return
     let stale = false, allowed = false
     api<AdminMetrics>(`/api/admin/metrics?days=${adminPeriod}`).then(async data => {
       if (stale) return
       allowed = true; setAdminMetrics(data); setAdminAccess('allowed')
       const gov = await api<{ proposals: Proposal[] }>('/api/governance/proposals')
-      if (!stale) setProposals(gov.proposals)
+      if (!stale) setProposals(arr(gov.proposals))
       const flags = await api<FraudFlag[]>('/api/admin/fraud')
-      if (!stale) setFraudFlags(flags)
+      if (!stale) setFraudFlags(arr(flags))
     }).catch(e => {
       if (stale) return
       // A later request failing must not hide a panel the server already allowed.
@@ -237,14 +291,23 @@ export default function App() {
   useEffect(() => {
     if (tab !== 'ranking') return
     let stale = false
-    setRows(null); setError('')
-    if (board !== 'league') api<Row[]>(board === 'clan' ? '/api/clan/leaderboard' : `/api/leaderboard?type=${board}`).then(r => { if (!stale) setRows(r) }).catch(fail)
+    setError('')
+    if (board !== 'league' && board !== 'war') api<Row[]>(board === 'clan' ? '/api/clan/leaderboard' : `/api/leaderboard?type=${board}`).then(r => { if (!stale) setBoards(all => ({ ...all, [board]: arr(r) })) }).catch(e => { if (!stale) fail(e) })
     return () => { stale = true }
-  }, [tab, board])
+  }, [tab, board, rowsTry])
 
+  // A state flag updates too late for two quick taps; the ref blocks the second request at once.
+  const acting = useRef(false)
+  const ask = (text: string, yes: () => void) => {
+    const tg = window.Telegram?.WebApp as any
+    if (tg?.initData && tg.isVersionAtLeast?.('6.2')) tg.showConfirm(text, (ok: boolean) => { if (ok) yes() })
+    else if (window.confirm(text)) yes()
+  }
   async function act(work: () => Promise<void>) {
+    if (acting.current) return
+    acting.current = true
     setBusy(true); setError('')
-    try { await work() } catch (e) { fail(e) } finally { setBusy(false) }
+    try { await work() } catch (e) { fail(e) } finally { acting.current = false; setBusy(false) }
   }
   const openEgg = () => act(async () => {
     setReveal({ reward: null })
@@ -254,7 +317,7 @@ export default function App() {
     setProfile(data.profile)
     setMessage(`Tuxum ochildi: +${data.reward.gold} GOLD va +${data.reward.xp} XP. 10 daqiqalik TAP rejimi boshlandi!`)
     setReveal({ reward: data.reward })
-    setEggs(await api<EggInfo[]>('/api/eggs'))
+    setEggs(arr(await api<EggInfo[]>('/api/eggs')))
   })
   const claim = (id: string, answer?: number) => act(async () => {
     await api('/api/tasks/claim', { id, answer })
@@ -277,13 +340,13 @@ export default function App() {
   })
   const joinCampaign = (id: string) => act(async () => {
     await api('/api/campaigns/join', { id })
-    setCampaigns(await api<Campaign[]>('/api/campaigns'))
+    setCampaigns(arr(await api<Campaign[]>('/api/campaigns')))
     setMessage('Kampaniyaga muvaffaqiyatli qo‘shildingiz.')
   })
   // Clan actions: every change is validated on the server; the response carries the fresh clan view.
   async function showClan(next: Clan | null) {
     setClan(next)
-    setClanEvents(next?.role === 'owner' ? (await api<{ events: ClanEvent[] }>('/api/clan/audit')).events : [])
+    setClanEvents(next?.role === 'owner' ? arr((await api<{ events: ClanEvent[] }>('/api/clan/audit')).events) : [])
   }
   const createClanAction = () => act(async () => {
     await showClan((await api<{ clan: Clan }>('/api/clan/create', { name: clanName })).clan)
@@ -304,17 +367,17 @@ export default function App() {
   // Runs the conservative server rules; creates review flags only, never punishes accounts.
   const moderateProposal = (proposal_id: number, action: 'open' | 'close') => act(async () => {
     await api(`/api/admin/governance/${action}`, { proposal_id })
-    setProposals((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals)
+    setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
     setMessage(action === 'open' ? 'Ovoz berish 7 kunga ochildi.' : 'Ovoz berish yopildi.')
   })
   const scanFraud = () => act(async () => {
     const result = await api<{ created: number }>('/api/admin/fraud/scan', {})
-    setFraudFlags(await api<FraudFlag[]>('/api/admin/fraud'))
+    setFraudFlags(arr(await api<FraudFlag[]>('/api/admin/fraud')))
     setMessage(result.created ? `${result.created} ta yangi tekshiruv belgisi qo‘shildi.` : 'Yangi signal topilmadi.')
   })
   const updateFraud = (id: number, status: 'reviewing' | 'resolved' | 'dismissed') => act(async () => {
     await api('/api/admin/fraud/update', { id, status })
-    setFraudFlags(await api<FraudFlag[]>('/api/admin/fraud'))
+    setFraudFlags(arr(await api<FraudFlag[]>('/api/admin/fraud')))
     setAdminMetrics(await api<AdminMetrics>(`/api/admin/metrics?days=${adminPeriod}`))
     setMessage(`Fraud #${id}: ${status}`)
   })
@@ -330,11 +393,17 @@ export default function App() {
     const url = profile?.referralLink
     if (!url) throw new Error('Referal havolasi hali sozlanmagan.')
     const telegram = window.Telegram?.WebApp
+    const tg = telegram as any
+    if (tg?.initData && tg.isVersionAtLeast?.('8.0') && tg.shareMessage) {
+      // The picture card; on any failure fall back to the text link below.
+      const card = await api<{ id?: string }>('/api/share/prepare', { lang: getLang() }).catch(() => null)
+      if (card?.id) { tg.shareMessage(card.id, (ok: boolean) => { if (ok) void recordShare('share') }); return }
+    }
     if (telegram?.initData && telegram.openTelegramLink) {
       // Telegram's own share sheet; navigator.share is often missing inside the app.
-      telegram.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t('Golden Egg o‘yiniga qo‘shiling!'))}`)
+      telegram.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText())}`)
     } else if (navigator.share) {
-      try { await navigator.share({ title: 'GOLDEN EGG', text: t('Golden Egg o‘yiniga qo‘shiling!'), url }) }
+      try { await navigator.share({ title: 'GOLDEN EGG', text: shareText(), url }) }
       catch (e) { if (e instanceof Error && e.name === 'AbortError') return; throw e }
       setMessage('Taklif havolasi ulashildi.')
     } else {
@@ -347,23 +416,24 @@ export default function App() {
   const submitProposal = () => act(async () => {
     await api('/api/governance/proposals', { title: proposalTitle, description: proposalDescription, category: proposalCategory })
     setProposalTitle(''); setProposalDescription('')
-    setProposals((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals)
+    setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
     setMessage('Taklif muhokamaga yuborildi.')
   })
   const castVote = (proposal_id: number, choice: 'for' | 'against' | 'abstain') => act(async () => {
     await api('/api/governance/vote', { proposal_id, choice })
-    setProposals((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals)
+    setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
     setMessage('Ovozingiz qayd etildi.')
   })
 
   const nav = [
-    {id:'home',label:'Bosh sahifa',icon:Home},
-    {id:'tasks',label:'Vazifalar',icon:ListTodo},
-    {id:'world',label:'Olam',icon:Sparkles},
-    {id:'friends',label:'Do‘stlar',icon:Users},
+    {id:'home',label:'Asosiy',icon:Home},
+    {id:'ranking',label:'Reyting',icon:Trophy},
     {id:'profile',label:'Profil',icon:UserRound},
+    {id:'omad',label:'O‘yinlar',icon:Sparkles},
+    {id:'friends',label:'Do‘stlar',icon:Users},
+    {id:'tasks',label:'Vazifalar',icon:ListTodo},
   ]
-  const active = ['ranking','dao'].includes(tab) ? 'profile' : tab
+  const active = tab === 'dao' ? 'profile' : tab
   const picker = <label className="lang-picker">
     <span aria-hidden="true">{lang.toUpperCase()}</span>
     <select aria-label="Language" value={lang} onChange={e => pickLang(e.target.value as Lang)}>{LANGS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
@@ -380,101 +450,28 @@ export default function App() {
 
     {message && <div className="toast" role="status">{tx(message)}</div>}
     <main>
-      {error && <div className="notice error" role="alert">{tx(error)} <button type="button" className="chip" disabled={busy} onClick={load}>{t('Qayta urinish')}</button></div>}
-      {tab === 'home' && <TapHome key={day} day={day} opened={profile.eggOpened} busy={busy} haptic={haptic} eggs={eggs} eggType={eggType} onType={setEggType} onOpen={openEgg} friends={profile.referrals} onInvite={() => setTab('friends')} war={() => api('/api/coins/war')} chest={tier => api('/api/coins/chest', { tier })} onRank={() => setTab('ranking')} check={chat => api('/api/coins/join', { chat })} onShare={text => {
-        const url = profile.referralLink
-        if (url) window.Telegram?.WebApp?.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
-        else setTab('friends')
-      }} coins={body => api('/api/coins', body)}/>}
-      {tab === 'world' && <Page title={t('Olam')} subtitle={t('Qo‘shimcha sarguzashtlar, maxsus rejimlar va kashfiyotlar.')}>
-        <section className="balance-strip">
-          <div><span>{t('GOLD BALANS')}</span><strong>{profile.gold.toLocaleString('en-US')}</strong></div>
-          <div className="strip-divider"/>
-          <div><span>{t('TAJRIBA')}</span><strong>{profile.xp.toLocaleString('en-US')} <small>XP</small></strong></div>
-          <div className="strip-divider"/>
-          <div><span>{t('DO‘STLAR')}</span><strong>{profile.referrals}</strong></div>
-        </section>
-        <Suspense fallback={<p className="muted">{t('Yuklanmoqda...')}</p>}>
-        <Hub day={day} taps={Number(read(`golden-egg-tap-count-${day}`)) || 0} combo={Number(read(`golden-egg-combo-${day}`)) || 0} xp={profile.xp} player={profile.username} sync={async total => {
-          const res = await api<{ taps: number; reward: number }>('/api/boss/sync', { taps: total })
-          if (res.reward) setProfile(await api<Profile>('/api/me'))
-          return res
-        }}>
-          <CosmicHub/>
-        </Hub>
-        </Suspense>
-        <details className="more"><summary>{t('Tez kunda')}</summary>
-          <CosmicWeather day={day}/>
-        <section className="ge-feature-card ge-home-discovery">
-          <div className="ge-feature-head"><div><span className="ge-feature-kicker">{t('SECRET FREQUENCY · 01')}</span><h2>{t('Olam sizga signal yubordi')}</h2><p className="ge-feature-muted">{t('Yulduzlar orasida yashiringan sirli xabarni toping.')}</p></div><span className="ge-feature-icon">✧</span></div>
-          <button className="echo-signal" aria-label={t('Sirli signal previewini ochish')} onClick={findEcho}>{echoOpen ? '✦' : '⌁'}</button>
-          {echoOpen && echo.lore && <div className="echo-lore"><b>{t('Qadimiy tuxum xotirasi')}</b><p>{echo.lore}</p><small>{t('Bugungi signal topildi · mukofotsiz kashfiyot')}</small></div>}
-          {!echoOpen && <small className="ge-feature-muted">{t(echo.found ? 'Bugungi signal topildi. Hikoyani ko‘rish uchun bosing.' : 'Signalni bosing — hikoya parchasini ko‘ring.')}</small>}
-        </section>
-        <section className="ge-feature-card ge-trail-panel">
-          <div className="ge-feature-kicker">{t('STAR TRAIL · 3 QADAMLI YO‘L')}</div><h2>{t('Yulduzlar yo‘li')}</h2><p className="ge-feature-muted">{t('Bugungi sarguzashtning uch bekati. Haqiqiy progress server bilan ulanadigan keyingi bosqichda faollashadi.')}</p>
-          <div className="star-trail">
-            {[['01','Portalga kirish','◆'],['02','Tuxumni uyg‘otish','◇'],['03','Xotirani kashf etish','▲']].map((x,i)=><div className={`star-trail-step ${i===0?'is-current':''}`} key={x[0]}><span className="step-orb">{x[2]}</span><b>{x[0]}</b><small>{t(x[1])}</small><em>{t(i===0?'Ko‘rish':'Rejalashtirilgan')}</em></div>)}
-          </div><div className="trail-progress-glow"><span/></div>
-        </section>
-        <section className="ge-feature-card realm-panel">
-          <div className="ge-feature-kicker">{t('REALM RIFT · 5 OLAM')}</div><h2>{t('Cheksiz galaktika')}</h2><p className="ge-feature-muted">{t('Har bir olamning o‘z rangi, afsonasi va tuxum uslubi bor.')}</p>
-          <div className="realm-grid">{[['bronze','Bronze Grove','▼','Qadimiy o‘rmon'],['silver','Silver Tides','●','Oy dengizi'],['golden','Golden Citadel','○','Oltin qal’a'],['crystal','Crystal Expanse','■','Kristall vodiy'],['cosmic','Cosmic Rift','□','Koinot darvozasi']].map(([id,name,icon,desc])=><button type="button" key={id} data-realm={id} className={`realm-card ${selectedRealm===id?'is-selected':''}`} onClick={()=>setSelectedRealm(id)}><span className="realm-art">{icon}</span><b>{name}</b><small>{t(desc)}</small><em>{t(id==='golden'?'Preview olami':'Qulflangan · Preview')}</em></button>)}</div>
-          <div className="realm-selected-note">{t('Tanlangan:')} <b>{({bronze:'Bronze Grove',silver:'Silver Tides',golden:'Golden Citadel',crystal:'Crystal Expanse',cosmic:'Cosmic Rift'} as Record<string,string>)[selectedRealm]}</b> · {t('Tanlash hozircha kosmetik preview.')}</div>
-        </section>
-        <section className="ge-feature-card memory-panel">
-          <div className="ge-feature-kicker">{t('EGG MEMORY · KASHFIYOT ALBOMI')}</div><h2>{t('Tuxum xotiralari')}</h2><p className="ge-feature-muted">{t('Kolleksiyangizning vizual vitrinasi. Haqiqiy egalik mavjud tuxum API ma’lumotiga bog‘liq.')}</p>
-          <div className="egg-memory-grid">{[['◇','Boshlang‘ich tuxum',true],['★','Yulduz tuxumi',false],['⬥','Kristall tuxum',false],['◈','Feniks tuxumi',false],['◉','Oy tuxumi',false],['□','Kosmik tuxum',false]].map(([icon,name,owned])=><div className={`egg-memory-item ${owned?'':'is-locked'}`} key={String(name)}><span className="memory-art">{icon}</span><b>{t(String(name))}</b><small>{t(owned?'Kolleksiya preview':'Kelajakdagi topilma')}</small></div>)}</div>
-        </section>
-        <section className="season-preview">
-          <div className="season-art">▣<span>✦</span></div>
-          <div className="season-copy"><small>{t('MAVSUMIY SARGUZASHT')}</small><b>{t('Qishki yulduzlar')}</b><p>{t('Maxsus tuxumlar, bezaklar va hamjamiyat tadbirlari uchun alohida mavsumiy bo‘lim.')}</p><em>{t('Yangi mavsum kontenti bosqichma-bosqich faollashtiriladi')}</em></div>
-        </section>
-        <section className="ge-feature-card clan-starfall-panel">
-          <div className="ge-feature-kicker">{t('CLAN STARFALL · HAMJIHATLIK OSMONI')}</div><h2>{t('Birgalikda yulduz yoqing')}</h2><p className="ge-feature-muted">{t('Klan a’zolarining tasdiqlangan hissasi kelajakda umumiy osmon xaritasida yulduzga aylanadi.')}</p>
-          <div className="clan-starfall-sky" aria-label={t('Yulduz yomg‘iri vizual previewi')}>{Array.from({length:9},(_,i)=><i className="falling-star" key={i} style={{left:`${7+i*11}%`,animationDelay:`${i*.31}s`,animationDuration:`${2.4+(i%3)*.5}s`}}/>)}<span className="sky-constellation">✦　·　✧　·　✦</span></div>
-          <div className="starfall-status"><b>{clan ? t('{0} klani', clan.name) : t('Klan tanlanmagan')}</b><span>{clan ? t('{0} a’zo', clan.member_count) : t('Preview rejimi')}</span></div><small className="ge-feature-muted">{t('Yulduzlar va progress hozircha dekorativ. Hissa va mukofotlar faqat server API orqali.')}</small>
-        </section>
-        </details>
+      <Boundary key={tab}>
+      {error && <div className="notice error" role="alert">{tx(error)} <button type="button" className="chip" disabled={busy} onClick={() => { setRowsTry(n => n + 1); load() }}>{t('Qayta urinish')}</button></div>}
+      {tab === 'home' && <TapHome key={day} day={day} opened={profile.eggOpened} busy={busy} haptic={haptic} eggs={eggs} eggType={eggType} onType={setEggType} onOpen={openEgg} echo={echo} onEcho={findEcho} onRank={() => setTab('ranking')} onWar={() => { try { sessionStorage.setItem('ge-lg-tab', '1') } catch { /* default tab */ } setBoard('war'); setTab('ranking') }} coins={body => api('/api/coins', body)}/>}
+      {tab === 'omad' && <Page title={t('O‘yinlar')} subtitle={t('O‘yin markazi')}>
+        <Soon play={body => api('/api/coins/game', body)}/>
       </Page>}
 
-      {tab === 'tasks' && <Page title={t('Missiyalar')} subtitle={t('Barcha topshiriqlar bir joyda — avval bugungi vazifalar, keyin yutuqlar va kolleksiya.')}>
-        <Segments value={taskView} onPick={setTaskView} items={[['daily','Vazifalar'],['ach','Yutuqlar'],['col','Kolleksiya']]}/>
-        {taskView === 'daily' && <>
-        <div className="section-heading"><h2>{t('Bugungi vazifalar')}</h2><span>{tasks.filter(task=>task.done).length}/{tasks.length}</span></div>
+      {tab === 'tasks' && <Page title={t('Vazifalar')} subtitle={t('Obuna, do‘stlar, davlat va klan vazifalari. Mukofotni server tasdiqlaydi.')}>
+        <div className="section-heading"><h2>{t('Vazifalar')}</h2><span>{tasks.filter(task=>task.done).length}/{tasks.length}</span></div>
         {!tasksReady && !error && <p className="muted">{t('Yuklanmoqda...')}</p>}
-        {tasksReady && tasks.length === 0 && <div className="notice">{t('Hozircha yangi vazifa yo‘q. Keyingi missiyalar shu yerda paydo bo‘ladi.')}</div>}
-        {tasks.map(task => <div key={task.id}>
-          <div className="task-row"><div className="task-icon"><Gift/></div>
-            <div className="task-copy"><b>{tx(task.title)}</b><small>{[task.gold && `+${task.gold} GOLD`, task.xp && `+${task.xp} XP`].filter(Boolean).join(' • ')}</small></div>
-            {task.done ? <span className="done">{t('Bajarildi')}</span> : !task.options && <button className="chip" disabled={busy} onClick={() => claim(task.id)}>{t('Olish')}</button>}
-          </div>
-          {!task.done && task.options && <div className="quiz"><p className="muted">{tx(task.question ?? '')}</p>{task.options.map((o, i) => <button className="chip" key={o} disabled={busy} onClick={() => claim(task.id, i)}>{tx(o)}</button>)}</div>}
+        {tasksReady && tasks.length === 0 && <div className="notice">{t('Hozircha yangi vazifa yo‘q.')}</div>}
+        {tasks.map(task => <div className="task-row" key={task.id}>
+          <div className="task-icon"><Gift/></div>
+          <div className="task-copy"><b>{tx(task.title)}</b><small>{[task.gold && `+${task.gold} GOLD`, task.xp && `+${task.xp} XP`].filter(Boolean).join(' • ')}</small></div>
+          {task.done ? <span className="done">{t('Bajarildi')}</span> : <button className="chip" disabled={busy} onClick={() => claim(task.id)}>{t('Tekshirish')}</button>}
         </div>)}
-        </>}
-        {taskView === 'ach' && <>
-        <div className="section-heading"><h2>{t('Yutuqlar')}</h2><span>{t('MAQSADLAR')}</span></div>
-        {achievements === null ? <p className="muted">{t('Yuklanmoqda...')}</p> : achievements.map(a => <div className="task-row" key={a.id}>
-          <div className="task-icon"><Crown/></div>
-          <div className="task-copy"><b>{tx(a.title)}</b><small>{tx(a.description)} {a.progress}/{a.goal} • +{a.gold} GOLD • +{a.xp} XP</small></div>
-          {(a.completed || a.claimed) && <button type="button" className="chip" onClick={() => shareAchievement(tx(a.title))}>{shareWords[0]}</button>}
-          {a.claimed ? <span className="done">{t('Olingan')}</span> : <button className="chip" disabled={busy || !a.completed} onClick={() => claimAchievement(a.id)}>{t('Olish')}</button>}
-        </div>)}
-        </>}
-        {taskView === 'col' && <>
-        <div className="section-heading"><h2>{t('Tuxum kolleksiyasi')}</h2><span>{eggs.flatMap(e => e.items).filter(i => i.owned).length}/{eggs.flatMap(e => e.items).length}</span></div>
-        {eggs.map(e => <div className="collection-row" key={e.id}><b>{tx(e.title)}</b><div className="chips">{e.items.map(i => <span key={i.name} className={i.owned ? 'chip active' : 'chip'}>{i.owned ? tx(i.name) : `${tx(i.name)} (${i.at}×)`}</span>)}</div></div>)}
-        </>}
       </Page>}
 
-      {tab === 'friends' && <Page title={t('Do‘stlarni taklif qiling')} subtitle={t('Do‘stingiz 2 kun tuxum ochsa +100 GOLD, 3 kun o‘ynasa +200, 7 kun o‘ynasa +300.')}>
-        <div className="notice"><span>{getLang() === 'uz' ? 'Tanga: do‘stingiz 1,000 tap qilsa, sizga +20,000, unga +5,000.' : getLang() === 'ru' ? 'Монеты: после 1,000 тапов друга вы получите +20,000, он +5,000.' : 'Coins: after your friend makes 1,000 taps, you get +20,000, they get +5,000.'}</span></div>
+      {tab === 'friends' && <Page title={t('Do‘stlarni taklif qiling')} subtitle={t('Havolani yuboring, do‘stingiz o‘ynasin, mukofot oling.')}>
         <Segments value={friendView} onPick={setFriendView} items={[['invite','Taklif'],['clan','Klan']]}/>
         {friendView === 'invite' && <>
-        <div className="ref-card"><Users size={28}/><div className="ref-number">{profile.referrals}</div><div className="muted">{t('Tasdiqlangan • jami qo‘shilgan: {0}', profile.invited)}</div></div>
-        {profile.referralLink
-          ? <div className="share-actions"><button className="primary-btn" disabled={busy} onClick={shareLink}>{t('DO‘STLARGA ULASHISH')}</button><button className="chip" disabled={busy} onClick={copyLink}>{t('HAVOLANI NUSXALASH')}</button></div>
-          : <div className="notice">{t('Referal havolasi hali sozlanmagan.')}</div>}
+        <Invite verified={profile.referrals} joined={profile.invited} link={profile.referralLink} busy={busy} onShare={shareLink} onCopy={copyLink}/>
         <div className="section-heading"><h2>{t('Faol kampaniyalar')}</h2><span>{t('{0} ta', campaigns.length)}</span></div>
         {campaigns.length === 0 ? <div className="notice">{t('Hozircha faol kampaniya yo‘q.')}</div> : <div className="campaign-list">{campaigns.map(c=><article className="campaign-card" key={c.id}><div className="campaign-kicker">{t('HAMJAMIYAT KAMPANIYASI')}</div><h3>{c.title}</h3><p>{c.description || t('Hamjamiyat kampaniyasida ishtirok eting.')}</p><div className="campaign-meta"><span>{t('{0} ishtirokchi', c.participants)}</span>{c.goal_count !== null && <span>{t('Maqsad: {0}', c.goal_count)}</span>}</div><button className="chip active" disabled={busy || c.joined} onClick={()=>joinCampaign(c.id)}>{t(c.joined ? 'QO‘SHILGANSIZ' : 'ISHTIROK ETISH')}</button></article>)}</div>}
         <details className="more"><summary>{t('Batafsil')}</summary>
@@ -506,8 +503,8 @@ export default function App() {
           <progress aria-label={t('Jamoa missiyasi')} value={Math.min(clan.mission.progress, clan.mission.target)} max={clan.mission.target}/>
           {clan.role === 'owner' && clan.invite_code && <p className="small-note">{t('Taklif kodi:')} <b>{clan.invite_code}</b></p>}
           {clan.members.map(m=><div className="admin-row" key={m.ref}><span>{m.name}{m.is_you ? t(' (siz)') : ''}<small>{t(m.role === 'owner' ? 'Egasi' : 'A’zo')}</small></span>
-            {clan.role === 'owner' && !m.is_you && m.role !== 'owner' && <button className="chip" disabled={busy} onClick={()=>kickClanMember(m.ref)}>{t('Chiqarish')}</button>}</div>)}
-          <div className="chips"><button className="chip" disabled={busy} onClick={leaveClanAction}>{t('Klandan chiqish')}</button></div>
+            {clan.role === 'owner' && !m.is_you && m.role !== 'owner' && <button className="chip" disabled={busy} onClick={()=>{ ask(t('Chiqarish') + '?', () => void kickClanMember(m.ref)) }}>{t('Chiqarish')}</button>}</div>)}
+          <div className="chips"><button className="chip" disabled={busy} onClick={()=>{ ask(t('Klandan chiqish') + '?', () => void leaveClanAction()) }}>{t('Klandan chiqish')}</button></div>
           {clan.role === 'owner' && <>
             <h3 className="admin-subtitle">{t('Klan jurnali')}</h3>
             {clanEvents.length ? clanEvents.slice(0, 10).map((e, i)=><div className="admin-row" key={i}><span>{t(({created:'Klan yaratildi.',joined:'Qo‘shildi',left:'Chiqdi',kicked:'Chiqarildi'} as const)[e.action]).replace(/\.$/, '')}{e.target ? `: ${e.target}` : ''}<small>{utc(e.created_at).toLocaleString(lang)}</small></span></div>)
@@ -515,18 +512,19 @@ export default function App() {
           </>}
           {clan.role === 'owner' && clan.member_count > 1 && <p className="small-note">{t('Klandan chiqishdan oldin barcha a’zolarni chiqarib yuboring.')}</p>}
         </div>}
+        <Starfall clan={clan?.name}/>
         </>}
       </Page>}
 
       {tab === 'ranking' && <Page title={t('Reyting')} subtitle={t('Serverda qayd etilgan haqiqiy natijalar.')}>
-        <div className="chips">{([['league','Ligalar'],['referral','Referal'],['clan','Klanlar']] as const).map(([id, label]) => <button key={id} className={board === id ? 'chip active' : 'chip'} onClick={() => setBoard(id)}>{t(label)}</button>)}</div>
-        {board === 'league' && <Leagues load={q => api(`/api/coins/league${q}`)} join={code => api('/api/coins', { taps: 0, action: `country:${code}` })} share={text => {
-          const url = profile.referralLink
+        <div className="chips">{([['league','Ligalar'],['war','Davlatlar jangi'],['clan','Klan jangi'],['referral','Referal']] as const).map(([id, label]) => <button key={id} className={board === id ? 'chip active' : 'chip'} onClick={() => setBoard(id)}>{t(label)}</button>)}</div>
+        {(board === 'league' || board === 'war') && <Leagues key={board} view={board === 'war' ? 'war' : 'league'} load={q => api(`/api/coins/league${q}`)} join={code => api('/api/coins', { taps: 0, action: `country:${code}` })} create={name => api<{ status: string }>('/api/countries', { name })} share={(text, link) => {
+          const url = link ?? profile.referralLink
           if (url) window.Telegram?.WebApp?.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
           else setTab('friends')
         }}/>}
-        {board !== 'league' && (rows === null ? <p className="muted">{t(error ? 'Reytingni yuklab bo‘lmadi. Boshqa bo‘limni tanlab qayta urinib ko‘ring.' : 'Yuklanmoqda...')}</p> : rows.length === 0 ? <p className="muted">{t('Hali natija yo‘q.')}</p> :
-          rows.map(r => <div className={r.me || r.mine ? 'rank-row me' : 'rank-row'} key={r.position}><span>{r.position}</span><b>{r.name}</b><small>{r.score} {board === 'referral' ? t('taklif') : 'XP'}{board === 'clan' ? ` • ${r.members} ${t('a’zo')}` : ''}</small></div>))}
+        {board !== 'league' && board !== 'war' && (rows === null ? <p className="muted">{t(error ? 'Reytingni yuklab bo‘lmadi. Boshqa bo‘limni tanlab qayta urinib ko‘ring.' : 'Yuklanmoqda...')}</p> : rows.length === 0 ? <p className="muted">{t('Hali natija yo‘q.')}</p> :
+          rows.map(r => <div className={r.me || r.mine ? 'rank-row me' : 'rank-row'} key={r.position}><em className={`rk r${r.position}`}>{r.position}</em><b>{r.name}</b><small>{r.score} {board === 'referral' ? t('taklif') : 'XP'}{board === 'clan' ? ` • ${r.members} ${t('a’zo')}` : ''}</small></div>))}
       </Page>}
 
       {tab === 'dao' && <Page title="Golden Governance" subtitle={t('Hamjamiyat takliflari va maslahat ovozlari.')}>
@@ -551,14 +549,39 @@ export default function App() {
         </article>)}
       </Page>}
 
-      {tab === 'profile' && <Page title={t('Profil')} subtitle={t('O‘yinchi hisobingiz va sozlamalar.')}>
+      {tab === 'profile' && rulesOpen && <Rules onBack={() => setRulesOpen(false)} />}
+      {tab === 'profile' && !rulesOpen && <Page title={t('Profil')} subtitle={t('O‘yinchi hisobingiz va sozlamalar.')}>
+        <Support lang={lang} send={text => api('/api/support', { text })}/>
+        <button type="button" className="primary-btn" onClick={() => setRulesOpen(true)}>{t('Qoidalar')}</button>
+        <Transfer send={body => api('/api/coins/send', body)}/>
+        <section className="balance-strip">
+          <div><span>{t('GOLD BALANS')}</span><strong>{profile.gold.toLocaleString('en-US')}</strong></div>
+          <div className="strip-divider"/>
+          <div><span>{t('TAJRIBA')}</span><strong>{profile.xp.toLocaleString('en-US')} <small>XP</small></strong></div>
+          <div className="strip-divider"/>
+          <div><span>{t('DO‘STLAR')}</span><strong>{profile.referrals}</strong></div>
+        </section>
         <div className="profile-card"><div className="avatar">◇</div><div><h3>{profile.username}</h3><p>{t('Daraja')}: {profile.level}</p></div></div>
-        <div className="stat-grid"><Stat label="GOLD" value={profile.gold.toLocaleString('en-US')}/><Stat label="XP" value={profile.xp.toString()}/><Stat label={t('Referallar')} value={profile.referrals.toString()}/></div>
-        <div className="tg-list">{([['ranking',Trophy,'Reyting'],['dao',Vote,'DAO']] as const).map(([id, Icon, label]) => <button type="button" key={id} onClick={() => setTab(id)}><Icon size={20}/><b>{t(label)}</b><ChevronRight size={18}/></button>)}</div>
+        <Airdrop friends={profile.referrals} check={chat => api('/api/coins/join', { chat })} chest={tier => api('/api/coins/chest', { tier })} war={() => api('/api/coins/war')} onChanged={async () => { setProfile(await api<Profile>('/api/me')) }} onInvite={() => setTab('friends')} onShare={text => {
+          const url = profile.referralLink
+          if (url) window.Telegram?.WebApp?.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
+          else setTab('friends')
+        }}/>
+        <section className="admin-panel token-plan">
+          <div className="admin-heading"><div><h2>{t('Token taqsimoti — boshlang‘ich reja')}</h2></div><span className="admin-lock">{TOKEN_TOTAL.toLocaleString('en-US')} XKM</span></div>
+          <p className="small-note">{t('Belgilangan umumiy miqdor')}</p>
+          {TOKEN_PLAN.map(([name, amount]) => { const pct = Math.round(amount / TOKEN_TOTAL * 100); return <div key={name}>
+            <div className="admin-row"><span>{t(name)}<small>{pct}%</small></span><b>{amount.toLocaleString('en-US')}</b></div>
+            <progress aria-label={t(name)} value={pct} max={100}/>
+          </div> })}
+          <p className="small-note">{t('Bu boshlang‘ich reja: token hali chiqarilmagan, taqsimot tasdiqlanmagan va o‘zgarishi mumkin. Bu mukofot, daromad yoki miqdor kafolati emas.')}</p>
+        </section>
+        <div className="tg-list">{([['dao',Vote,'DAO']] as const).map(([id, Icon, label]) => <button type="button" key={id} onClick={() => setTab(id)}><Icon size={20}/><b>{t(label)}</b><ChevronRight size={18}/></button>)}</div>
         <div className="notice"><span>{t('Animatsiya')}</span><div className="chips">{([['full','To‘liq'],['low','Kam'],['off','O‘chiq']] as const).map(([id, label]) => <button type="button" key={id} className={motion === id ? 'chip active' : 'chip'} aria-pressed={motion === id} onClick={() => { setMotion(id); write('golden-egg-motion', id) }}>{t(label)}</button>)}</div></div>
         <label className="notice"><input type="checkbox" checked={haptic} onChange={e => { setHaptic(e.target.checked); write('golden-egg-haptic', e.target.checked ? '1' : '0') }}/> {t('TAP paytida vibratsiya')}</label>
         <label className="notice"><input type="checkbox" checked={profile.hidden} disabled={busy} onChange={togglePrivacy}/> {t('Meni reytingda ko‘rsatma')}</label>
         <div className="notice"><Crown size={17}/> {t('TON hamyoni va XKM Jetton keyingi bosqichda, kontrakt tekshirilgach qo‘shiladi.')}</div>
+        {adminAccess === 'allowed' && <Broadcast api={(path, body) => api(path, body)}/>}
         {adminAccess === 'allowed' && <section className="admin-panel">
           <div className="admin-heading"><div><span className="admin-kicker">OPERATOR AREA</span><h2>{t('Admin boshqaruvi')}</h2></div><span className="admin-lock">SERVER VERIFIED</span></div>
           <div className="chips">{([7,30,90] as const).map(d => <button key={d} className={adminPeriod===d?'chip active':'chip'} onClick={()=>setAdminPeriod(d)}>{t('{0} kun', d)}</button>)}</div>
@@ -578,6 +601,7 @@ export default function App() {
         </section>}
         {adminAccess === 'checking' && <p className="admin-footnote">{t('Admin ruxsati tekshirilmoqda…')}</p>}
       </Page>}
+          </Boundary>
     </main>
     <nav className="bottom-nav">{nav.map(n=>{const Icon=n.icon;return <button key={n.id} className={active===n.id?'active':''} aria-current={active===n.id?'page':undefined} onClick={()=>setTab(n.id)}><Icon size={20}/><span>{t(n.label)}</span></button>})}</nav>
     {reveal && <GoldenReveal reward={reveal.reward} reduced={motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches} onClose={() => setReveal(null)}/>}
@@ -585,11 +609,6 @@ export default function App() {
 }
 const categoryName = (id: string) => ({ community: 'Hamjamiyat', product: 'Mahsulot', ecosystem: 'Ekotizim', treasury_policy: 'Treasury siyosati' } as Record<string, string>)[id] ?? id
 // V38 preview: decoration picked from the UTC date, so everyone sees the same sky.
-function CosmicWeather({ day }: { day: string }) {
-  const skies = [['▲','Sokin tumanlik','Yulduzlar bugun tinch porlaydi.'],['◑','Meteor yomg‘iri','Osmon olovli izlarga to‘la.'],['◒','Oltin shafaq','Ufqda iliq oltin nur tarqaldi.'],['□','Sayyoralar saffi','Olamlar bir chiziqqa tizildi.']]
-  const [icon, title, text] = skies[Math.floor(Date.parse(day) / 86400000) % skies.length]
-  return <section className="ge-feature-card"><div className="ge-feature-kicker">{t('COSMIC WEATHER · PREVIEW')}</div><h2>{icon} {t(title)}</h2><p className="ge-feature-muted">{t(text)} {t('Bu bezak, GOLD/XP ga ta’sir qilmaydi.')}</p></section>
-}
 function Page({title,subtitle,children}:{title:string;subtitle:string;children:ReactNode}){return <section className="page"><h1>{title}</h1><p className="muted">{subtitle}</p><div className="page-content">{children}</div></section>}
 function Segments<T extends string>({ value, onPick, items }: { value: T; onPick: (next: T) => void; items: [T, string][] }) {
   return <div className="segments" role="tablist">{items.map(([id, label]) => <button type="button" role="tab" aria-selected={value === id} key={id} onClick={() => onPick(id)}>{t(label)}</button>)}</div>

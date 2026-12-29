@@ -6,8 +6,8 @@ export const RANKS = [0, 250_000, 1_500_000, 7_500_000, 30_000_000, 150_000_000]
 export const CLAN_CHESTS = [[2_000_000, 25_000], [10_000_000, 100_000], [50_000_000, 400_000]] as const
 export const CLAN_MIN_OWN = 50_000
 export const LEAGUES = [ // name, egg light, egg dark
-  ['Bronza', '#c9824a', '#2a1206'], ['Kumush', '#d7dde8', '#232935'], ['Oltin', '#ffd45c', '#3a2503'],
-  ['Platina', '#8ff0e4', '#062b2b'], ['Olmos', '#8ab8ff', '#0a1650'], ['Qora ajdar', '#ff4d6d', '#170006'],
+  ['Bronza', '#FF4B5C', '#0E0609'], ['Kumush', '#C8DCFF', '#070910'], ['Oltin', '#FF4B5C', '#0E0609'],
+  ['Platina', '#B9F5D9', '#070910'], ['Olmos', '#C8DCFF', '#070910'], ['Qora ajdar', '#FF4B5C', '#0E0609'],
 ] as const
 const price = (base: number, grow: number) => (level: number) => Math.round(base * grow ** level)
 export const COSTS: Record<Up, (level: number) => number> = { tap: price(200, 2.2), tank: price(250, 2), nest: price(500, 1.8), mine: price(3_000, 1.9), obsidian: price(20_000, 1.9), forge: price(90_000, 1.9), vault: price(500_000, 2), dragon: price(2_500_000, 2) }
@@ -54,15 +54,21 @@ export function claimDaily(w: Wallet, day: string) {
   const reward = 500 * Math.min(w.streak, 7)
   w.coins += reward; w.total += reward
 }
-export const COUNTRIES = 'AE AF AM AR AT AU AZ BD BE BG BR BY CA CH CL CN CO CZ DE DK DZ EE EG ES ET FI FR GB GE GH GR HK HR HU ID IE IL IN IQ IR IT JO JP KE KG KH KR KW KZ LB LK LT LV MA MD MM MN MX MY NG NL NO NP NZ OM PE PH PK PL PS PT QA RO RS RU SA SE SG SI SK SY TH TJ TM TN TR TW TZ UA UG US UZ VE VN YE ZA'.split(' ')
+export const COUNTRIES = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ')
 export const COUNTRY_WAIT = 7 * 86_400_000 // how often a player may change country
 // Egg evolution path by total coins: names are [uz, ru, en].
 export const EVOLUTIONS = [
   { need: 0, color: '#8d8a99', name: ['Urug‘ tuxum', 'Яйцо-зародыш', 'Seed egg'] },
-  { need: 10_000, color: '#c9824a', name: ['Yoriq tuxum', 'Треснувшее яйцо', 'Cracked egg'] },
-  { need: 100_000, color: '#ff5a36', name: ['Olov yadrosi', 'Огненное ядро', 'Fire core'] },
-  { need: 1_000_000, color: '#4fd8ff', name: ['Kristall tuxum', 'Кристальное яйцо', 'Crystal egg'] },
-  { need: 10_000_000, color: '#a86bff', name: ['Tumanlik tuxumi', 'Яйцо туманности', 'Nebula egg'] },
-  { need: 100_000_000, color: '#ffd45c', name: ['Galaktika ajdari', 'Галактический дракон', 'Galaxy dragon'] },
+  { need: 10_000, color: '#FF4B5C', name: ['Yoriq tuxum', 'Треснувшее яйцо', 'Cracked egg'] },
+  { need: 100_000, color: '#FF4B5C', name: ['Olov yadrosi', 'Огненное ядро', 'Fire core'] },
+  { need: 1_000_000, color: '#3DDC97', name: ['Kristall tuxum', 'Кристальное яйцо', 'Crystal egg'] },
+  { need: 10_000_000, color: '#6EA0FF', name: ['Tumanlik tuxumi', 'Яйцо туманности', 'Nebula egg'] },
+  { need: 100_000_000, color: '#FF4B5C', name: ['Galaktika ajdari', 'Галактический дракон', 'Galaxy dragon'] },
 ]
 export const stageOf = (total: number) => EVOLUTIONS.filter(e => total >= e.need).length - 1
+
+// Do'stlar mukofoti: faol do'st = 1000 tap va 2 kun o'yin.
+// Har bir do'st uchun stavka taklif qilingan faol do'stlar soniga bog'liq. Daraja oshsa, oldingi do'stlar ham yangi stavka bo'yicha to'lanadi.
+export const CHAIN = { active: 1000, days: 2 }
+export const FRIEND_TIERS: readonly [number, number][] = [[50, 15_000], [100, 20_000], [200, 25_000]]
+export const friendRate = (n: number) => FRIEND_TIERS.find(([max]) => n <= max)?.[1] ?? 30_000

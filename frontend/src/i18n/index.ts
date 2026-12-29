@@ -1,21 +1,20 @@
 // Matnlar o‘zbekcha manba satri bo‘yicha tarjima qilinadi. Tarjima topilmasa o‘zbekchasi chiqadi.
-import s1 from './s1'
-import s2 from './s2'
-import s3 from './s3'
-import s4 from './s4'
-
 export const LANGS = [
   ['en', 'English'], ['ru', 'Русский'], ['uz', 'O‘zbekcha'], ['es', 'Español'], ['fa', 'فارسی'],
   ['ar', 'العربية'], ['id', 'Bahasa Indonesia'], ['pt', 'Português'], ['tr', 'Türkçe'], ['vi', 'Tiếng Việt'],
 ] as const
 export type Lang = typeof LANGS[number][0]
 
-const COLUMNS: Lang[] = ['en', 'ru', 'es', 'fa', 'ar', 'id', 'pt', 'tr', 'vi']
-const TABLE = new Map<string, string[]>()
-for (const line of `${s1}${s2}${s3}\n${s4}`.split('\n')) {
-  if (!line) continue
-  const [key, ...values] = line.split('|')
-  TABLE.set(key, values)
+// Only the chosen language is downloaded. Uzbek is the source text, so it needs no file.
+const FILES: Record<Exclude<Lang, 'uz'>, () => Promise<{ default: Record<string, string> }>> = {
+  en: () => import('./lang/en'), ru: () => import('./lang/ru'), es: () => import('./lang/es'),
+  fa: () => import('./lang/fa'), ar: () => import('./lang/ar'), id: () => import('./lang/id'),
+  pt: () => import('./lang/pt'), tr: () => import('./lang/tr'), vi: () => import('./lang/vi'),
+}
+const TABLES = new Map<Lang, Map<string, string>>()
+export async function loadLang(lang: Lang) {
+  if (lang === 'uz' || TABLES.has(lang)) return
+  TABLES.set(lang, new Map(Object.entries((await FILES[lang]()).default)))
 }
 
 const KEY = 'golden-egg-lang'
@@ -45,7 +44,7 @@ export function saveLang(lang: Lang) {
 const fill = (text: string, args: (string | number)[]) => text.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)] ?? ''))
 
 export function t(key: string, ...args: (string | number)[]): string {
-  const value = current === 'uz' ? undefined : TABLE.get(key)?.[COLUMNS.indexOf(current)]
+  const value = TABLES.get(current)?.get(key)
   return fill(value ?? key, args)
 }
 
@@ -61,7 +60,7 @@ const PATTERNS = [
 ].map(key => ({ key, re: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)')}$`) }))
 
 export function tx(text: string): string {
-  if (TABLE.has(text)) return t(text)
+  if (TABLES.get(current)?.has(text)) return t(text)
   for (const { key, re } of PATTERNS) {
     const found = re.exec(text)
     if (found) return t(key, ...found.slice(1).map(tx))

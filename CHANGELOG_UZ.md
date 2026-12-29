@@ -1,3 +1,194 @@
+## V153 — Tarjimalar
+- O‘yinlar va tanga o‘tkazish matnlari 10 tilda.
+
+## V152 — Xatolar
+- O‘tkazma faqat tekshirilgan ID ga ketadi; takror yuborish xabari; band server uchun bir marta qayta urinish.
+- Yangi raund oldingi mukofot yozilgach boshlanadi; “Yana o‘ynash” 0,7 s dan keyin yoqiladi.
+
+## V151 — Janglar ulushi
+- O‘tkazma balans va reytingga 100%, klan va davlat jangiga (klan sandig‘iga ham) 50%.
+
+## V150 — O‘tkazma ta’siri
+- Janglar va klan sandig‘ida o‘tkazmaning 70% i hisoblanadi; reyting va ligada 100%.
+
+## V149 — O‘tkazma reytingga ta’sir qiladi
+- Kunlik va minimal 1 000 limit olib tashlandi; total ham ko‘chadi; MAX tugmasi, qoidalar va qizil sabablar.
+
+## V148 — Tanga o‘tkazish
+- Profil: ID orqali tanga yuborish (min 1 000, kuniga 100 000, 2 kun o‘yindan keyin). Total o‘zgarmaydi.
+
+## V147 — O‘yin ko‘rinishi
+- Natija oynasi qoraytirildi; ajdar tepaga tegsa o‘lmaydi; Telegram “orqaga” tugmasi o‘yinni yopadi; sarlavha tagidagi bo‘sh chiziq tuzatildi.
+
+## V146 — O‘yinlar barqarorligi
+- O‘yin so‘rov kutmasdan boshlanadi, so‘rov xatoda bir marta qayta yuboriladi; chizish yengillashdi; mukofot testi qo‘shildi.
+
+## V145 — Kosmik ovchi
+- Mayda dushmanlar to‘dasi, o‘q otadigan katta maxluq, undan keyin uch qator o‘q.
+
+## V144 — O‘yinlar
+- 4 ta to‘liq ekranli o‘yin va server mukofoti (cloudflare/games.ts). Telefonda sinalmagan.
+
+## V143 — Tarjimalar
+- Tarjimasiz qolgan 17 ta matn 9 tilga qo‘shildi (Vazifalar, Qoidalar tugmasi, Do‘stlar mukofoti, xato xabari).
+
+## V142 — Tillar
+- Faqat tanlangan til yuklanadi. Birinchi ochilishda Telegram tili olinadi (qo‘llanmasa inglizcha).
+- Tarjima s1–s4 fayllariga yoziladi; lang/ papkasi build paytida avtomatik yangilanadi.
+
+## V141 — Tez ochilish
+- Profil, Qoidalar, klan o‘yini, O‘yinlar va admin sahifasi kerak bo‘lganda (yoki bo‘sh vaqtda) yuklanadi.
+
+## V140 — Kuchaytirish tugmalari
+- So‘rov ketayotganda bir tugmani qayta bosish ikkinchi xaridni qilmaydi; tugma vaqtincha o‘chadi.
+- Kuchaytirish yoki kunlik bonus bajarilmasa, o‘yinchiga xabar chiqadi.
+- Admin xabarini ketma-ket ikki marta yuborish bloklandi.
+
+## V139 — Qolgan joylar
+- Airdrop: xato ko‘rinadi, takror bosish bloklanadi.
+- Ligalar: boshqa liga ochilganda yuklanish holati ko‘rinadi.
+- Klan yulduzlar o‘yini: tushish maydoni kattalashdi, tutilgan yulduz yo‘qoladi, belgi kodda chizildi.
+- Reyting uchun baza indeksi; klan jangi 60 soniya keshlanadi.
+
+## V138 — Tezlik va xatolar
+- Reyting bo‘limlari xotirada saqlanadi; xatodan keyin “Qayta urinish” reytingni ham yuklaydi.
+- Do‘stlar so‘rovlari parallel yuklanadi.
+- Ikki marta bosishdan takroriy so‘rov bloklandi; eski bo‘lim xatosi yangisida chiqmaydi.
+- Profildagi takror statistika olib tashlandi; admin so‘rovi oddiy o‘yinchida qayta yuborilmaydi.
+- Keraksiz Hub yuklanishi olib tashlandi; logo animatsiyasi transform’ga o‘tdi.
+
+## V137 — Qoidalar sahifasi va bot qoidalari
+- Profil'da "Qoidalar" tugmasi: pul turlari, asosiy o‘yin, passiv daromad, liga, davlatlar jangi, klan jangi, referal, vazifalar, airdrop va token sxemasi.
+- Matnlar haqiqiy kod qiymatlaridan olingan (energiya 3/s, kunlik bonus 500–3 500, liga chegaralari, referal stavkalari, 5% ulush).
+- Bot: /rules to‘liq qoidalar (uz, ru, en); /invite va /league eski GOLD va XP qiymatlaridan yangi tanga qiymatlariga o‘tkazildi.
+- Token rejasi "taklif, tasdiqlanmagan" deb yozilgan; listing belgilanmagan; narx va'da qilinmaydi.
+- Tuzatildi: bot /invite matni eski GOLD qoidasini ko‘rsatardi.
+- Ochiq: qoidalar hozircha faqat o‘zbekchada (ru/en uchun tarjima kerak). Token rejasini ommaga e’lon qilishdan oldin huquqiy ekspertiza kerak.
+- Tekshirildi: 47/47 test, build, Profil va Qoidalar skrinshoti.
+
+## V136 — Barqarorlik va silliqlik (to'liq QA)
+- Tuzatildi: "Klan jangi" ochilganda ilova qulardi (javob massiv emas edi, `rows.map` xatosi). Endi barcha ro'yxat javoblari massivga tekshiriladi (`arr`).
+- Yangi: har bir bo'lim alohida himoyalangan (`Boundary`). Bitta bo'lim xato bersa, pastki menyu ishlashda davom etadi va "Qayta urinish" tugmasi chiqadi.
+- QA: 320/360/390 px, barcha bo'limlar, Reyting ko'rinishlari, Do'stlar > Klan, Profil, o'yin kartalari. Qulash, gorizontal siljish va mock bo'shlig'i topilmadi.
+- Tap stress (40 ta): uzun bloklanish yo'q (faqat birinchi chizishda 75 ms).
+- Eslatma: TON Connect skripti unpkg.com dan yuklanadi (versiya belgilangan). Kelajakda o'z serveridan yuklash ishonchliroq.
+- Tekshirildi: 47/47 test, build, QA.
+
+## V135 — Liga raqamlari kumush rangda
+- Liga tugmalaridagi raqamlar neytral kumush-kulrang (#C9CCD6) qilindi; qizil va ko'k ishlatilmaydi.
+- Tekshirildi: 47/47 test, build, liga tugmalari skrinshoti.
+
+## V134 — Liga raqamlari tuxum rangida
+- Liga tugmalaridagi raqamlar (0+, 250,000+ ...) har bir liga tuxumining rangida: qizil tuxumlarda qizil, ko'k tuxumlarda ko'k.
+- Tekshirildi: 47/47 test, build, liga tugmalari skrinshoti.
+
+## V133 — Reyting ranglari tekshirildi
+- O'rin medallari: 1-o'rin qizil, 2-o'rin ko'k, 3-o'rin to'q qizil (oldin 1 va 3 bir xil edi).
+- Reyting ko'rinishlari (Liga, Davlatlar jangi, Klan jangi, Referal) mock ma'lumot bilan tekshirildi.
+- Tekshirildi: 47/47 test, build, to'rt ko'rinish skrinshoti.
+
+## V132 — Noto'g'ri ko'k ranglar tuzatildi
+- Asli yashil yoki ko'k-yashil bo'lgan 28 ta rang yana yashil (zumrad) qilindi: onlayn nuqtasi, tugallangan sarlavhalar, "Tuxum poygasi" kartasi, Fx effektlari va boshqalar.
+- Binafsha asllar ko'k bo'lib qoldi (ko'k aksent sifatida kelishilgan), asl ko'klar o'zgarmadi.
+- Tekshirildi: 47/47 test, build, barcha 6 ta tab skrinshoti.
+- Ochiq: tuxum rasmidagi (EggArt) 3-tier rangi hali ko'k; bu liga palitrasi sifatida qoldirildi.
+
+## V131 — Tugallangan holat uchun yashil rang
+- Yangi rang: zumrad yashil (#3DDC97), faqat tugallangan holatlarda: "Bajarildi", onlayn nuqtasi, yig'ilgan daromad sarlavhalari.
+- Tuzatildi: ko'k rang yashil joylarga noto'g'ri tushgan edi (oldingi remapda yashil ko'kka aylangan).
+- Tekshirildi: 47/47 test, build, Vazifalar skrinshoti.
+
+## V130 — Liga tuxumlari asl dizaynda
+- Reyting > Liga tugmalaridagi oddiy doiralar o'rniga asl tuxum rasmi (EggArt) ishlatiladi; har bir liga o'z tusida.
+- Tekshirildi: 47/47 test, build, liga tugmalari skrinshoti.
+
+## V129 — Do'st daromadidan 5%
+- Har bir taklif qilingan do'stning o'yin daromadidan (tap va passiv) 5% taklif qiluvchiga qo'shiladi.
+- Do'stning balansidan hech narsa ayirilmaydi. Do'st daromadi `earned` maydonida yig'iladi, taklif qiluvchi uni o'z sinxronizatsiyasida oladi.
+- Ikki marta to'lov bo'lmaydi: `refShare` oldin to'langan qismni eslab qoladi.
+- Hozircha 15 000–30 000 tanga darajali mukofot ham saqlangan. Shu ikkisini birga qoldirish kerakligi tasdiqlanmagan.
+- Tekshirildi: 47/47 test (5% va do'st balansi testi bilan), build.
+
+## V128 — Do'st mukofoti: darajali tanga
+- Eski do'st mukofoti (GOLD 100/200/300 va zanjir 20 000/5 000/100 000) olib tashlandi.
+- Yangi: har bir faol do'st (1000 tap + 2 kun o'yin) uchun stavka taklif qilingan do'stlar soniga qarab:
+  0–50: 15 000 tanga; 51–100: 20 000; 101–200: 25 000; 200 dan ko'p: 30 000.
+- Daraja oshsa, barcha do'stlar yangi stavka bo'yicha to'lanadi (oldingilar ham). To'lov farq sifatida beriladi, ikki marta to'lanmaydi.
+- Do'stga alohida bonus (5 000) yo'q, chunki yangi shartlarda ko'rsatilmagan.
+- Do'stlar ekrani yangi darajalarni ko'rsatadi; raqamlar server bilan bir manbadan (`friendRate`).
+- Tekshirildi: 46/46 test (darajalar birlik testi bilan), build, Do'stlar skrinshoti. Zanjir to'lovi (wallet) uchun to'liq integratsion test hali yo'q.
+- Ochiq: yangi matnlar faqat o'zbekchada; "50 gacha" chegarasi 50 ta do'stni 15 000 ga kiritadi, 51 dan 20 000.
+
+## V127 — Reyting tartibi va obuna vazifalari
+- Reyting yuqori qatori: Ligalar, Davlatlar jangi, Klan jangi, Referal. Davlatlar jangi endi Liga ichida emas, alohida bo'lim.
+- Liga ichidagi sub-tab (Liga / Davlatlar jangi) olib tashlandi.
+- Vazifalar: kanal va guruhga obuna ikkita alohida missiya. Guruh missiyasi kanal missiyasidan keyin ochiladi.
+- Tekshirildi: 45/45 test, build, Reyting va Vazifalar skrinshotlari.
+- Ochiq: referal mukofotlari ikki tizimda (GOLD va tanga) — soddalashtirish kerak.
+
+## V126 — Reyting va Vazifalar qayta tuzildi
+- Reyting: "Galaktika" olib tashlandi; "Davlatlar jangi" Liga'dan keyin 2-o'rinda.
+- Vazifalar: faqat 6 ta vazifa: kanal va guruhga obuna, birinchi tuxumni ochish, 5 ta do'st, 10 ta do'st, davlatga qo'shilish, klanga qo'shilish. Yutuqlar, Kolleksiya va "Cheksiz galaktika" olib tashlandi.
+- Server: vazifalar har biri haqiqiy holat bo'yicha tekshiriladi (kanal a'zoligi Telegram orqali, do'stlar soni tasdiqlangan referal orqali, davlat va klan wallet/a'zolik orqali). Mukofot bir marta beriladi. Eski login, egg va academy vazifalari olib tashlandi.
+- Eslatma: kanal obunasining 5000 tanga mukofoti avvalgidek `/api/coins/join` orqali beriladi; vazifa faqat XP beradi, shuning uchun takror to'lov yo'q.
+- Tekshirildi: 45/45 test, build, Reyting va Vazifalar skrinshotlari.
+- Ochiq: yangi vazifa nomlari hozircha faqat o'zbekchada (boshqa tillarda o'zbekcha chiqadi). Do'stlar dizayni aniq ko'rsatma kutmoqda.
+
+## V125 — Butun ilova: qora-qizil-ko'k
+- Tuxum (EggArt): barcha 6 liga uchun yorug'lik, tana va chiziq ranglari qizil/ko'k/qora qilindi.
+- Barcha sahifalarda (CSS va TSX) oltin va binafsha ranglar qizil-qora va ko'k oilasiga o'tkazildi. Neytral oq va kulrang o'zgarmadi, qora fonlar qora qoldi.
+- Tuzatildi (mock): admin API javobi 403 emas edi, Profil ochilganda ilova xato sahifasiga tushardi. Ilova ham shunday javobga chidamli bo'lishi kerak (ochiq vazifa).
+- Tekshirildi: 45/45 test, build, 6 ta bo'limning skrinshoti.
+- Ochiq: ilova ikonkasi (icon-180.png) hali oltin; "Unexpected token '<'" xabari bir endpointda (mock sababli bo'lishi mumkin).
+
+## V124 — Qora-qizil-ko'k palitra
+- Yangi `frontend/src/theme.css`: qora asosiy rang (~80%), qizil va ko'k aksent (har biri ~10%).
+- Asosiy tugmalarda (BUGUNGI TUXUMNI OCHISH, Kuchaytirish, Kunlik bonus) qizil-qora chaqmoq chizig'i; animatsiya faqat opacity bilan (tez).
+- Tuxum va orqa fon yorug'ligi qizil/ko'k soyaga o'tkazildi.
+- Ochiq: tuxum rasmining o'zi to'q sariq; "tayyor" holatdagi tugmada eski oltin chiziq qolgan.
+
+## V123 — Yuklash tezligi va tuzatishlar
+- Asosiy JS dan “Wow” bo‘limi ajratildi: Confetti va overlay yordamchilari `Overlay.tsx` ga chiqarildi, shuning uchun Wow endi haqiqatan alohida yuklanadi (build ogohlantirishi yo‘qoldi).
+- Tuzatildi: “Tez kunda” yorlig‘i tarjima qilinmasdi (faqat uz/ru/en), endi barcha tillarda `t()` orqali chiqadi.
+- Tekshirildi: 45/45 test, `npm run build` xatosiz.
+- Ochiq: tarjimalar (s1–s4, ~150 KB) barcha 10 tilda bir vaqtda yuklanadi; tilga qarab bo‘lib yuklash keyingi bosqichda.
+
+## V122 — Tezlik va xatolar
+- Tuxum rasmi bo‘laklab chiziladi: ochilganda va liga oshganda ekran qotmaydi.
+- Tuzatildi: internet sustligida bo‘lim almashtirilsa, yuborilmagan taplar yo‘qolardi.
+- Tuzatildi: “Siz yo‘qligingizda yig‘ildi” har bo‘lim almashganda chiqishi mumkin edi.
+- Tap paytida o‘zgarmagan yozuvlar qayta chizilmaydi; reyting so‘rovlari parallel.
+- Tekshirildi: 45 test va `npm run build`. Telefonda tekshirilmagan.
+
+## V121 — Reyting kataklari
+- Reyting, liga, davlatlar va klanlar ro‘yxatida har bir qator alohida katakda; o‘rin raqami nishonda (1–3: oltin, kumush, bronza).
+- Boshqa oddiy qatorlar ham katak ko‘rinishiga o‘tkazildi.
+- Davlat bayrog‘i emojilari o‘rniga kod bilan chizilgan davlat kodi nishonlari.
+- Admin panelida “Hammaga xabar”: cron orqali daqiqasiga 40 tadan yuboriladi.
+- /start: yangi salomlashuv kartasi, Mini App tugmasi va buyruq tugmalari birdan chiqadi.
+- Omad bo‘limidagi o‘yinlar olib tashlandi; “O‘yinlar” bo‘limida 6 ta “Tez kunda” kartasi.
+- Yulduzlar yo‘li va Tuxum xotirasi olib tashlandi.
+- G‘olib davlat mukofoti 10 000 dan 50 000 tangaga oshirildi.
+- Barcha davlatlar qo‘shildi; qidiruv nom yoki kod bo‘yicha ishlaydi.
+- O‘tgan hafta g‘olibi “Xo‘jayin davlat” sifatida alohida ko‘rsatiladi.
+- `npm run build` va telefonda ko‘rinish tekshirilmagan.
+
+## V108 — Airdrop Profil sahifasiga ko‘chirildi, token taqsimoti qo‘shildi
+- O‘zgartirildi: Airdrop oynasi Asosiy sahifadan Profil sahifasiga ko‘chirildi (Vazifalar, Do‘stlar, Klanlar tablari bilan). Asosiy sahifada faqat Kuchaytirish va Kunlik bonus tugmalari qoldi.
+- Qo‘shildi: Profil sahifasida “Token taqsimoti — boshlang‘ich reja” bloki (token: XKM): jami 500 000 000, Airdrop va o‘yinchilar 60%, loyiha va ekotizim 15%, likvidlik 10%, jamoa 10%, marketing 5%.
+- Ogohlantirish: bu reja, kafolat emas. Token hali chiqarilmagan; miqdorlar “Token narxi yoki miqdori va’da qilinmaydi” qoidasi bilan ziddiyatda, shuning uchun chiqarishdan oldin tasdiqlash kerak.
+- Tuzatildi: Airdrop ichidagi tugmalar endi Profil sahifasida ishlaydi; kanal tekshiruvi va klan sandig‘i serverdan keyin profilni yangilaydi.
+- Tekshirildi: yangi kod TypeScript bilan nomlar va prop mosligi bo‘yicha tekshirildi; 7 ta yangi i18n qatori 10 ustunga mos.
+- Tekshirilmagan: haqiqiy `npm run build` (tarmoq yo‘q) va telefonda ko‘rinish. Yangi tarjimalarni ona tilli odam tekshirishi kerak.
+
+## V107 — Bo‘limlarni joy-joyiga ajratish
+- O‘zgartirildi: Echo Hunt (sirli signal) Omad sahifasidan Asosiy sahifaga ko‘chirildi — tuxum ekranining yuqori qatorida kichik ⌁ tugma, hikoya parchasi pastdagi oynada ochiladi.
+- O‘zgartirildi: Yulduzlar yo‘li, 5 olam va Tuxum xotirasi Omad sahifasidan Vazifalar sahifasining “Bugungi vazifalar” bo‘limi tepasiga ko‘chirildi.
+- O‘zgartirildi: Klan Starfall Vazifalar sahifasidan Do‘stlar → Klan bo‘limiga ko‘chirildi.
+- Omad sahifasida qoldi: Boss/Jang/Shaxta (Hub), kosmik mashqlar (Meteor, Rift Run, Hikoya, Ochilish) va kosmik ob-havo.
+- Tekshirildi: yangi kod TypeScript bilan sintaktik va nomlar bo‘yicha tekshirildi; prop mosligi tasdiqlandi.
+- Tekshirilmagan: haqiqiy `npm run build` (tarmoq yo‘q) va telefonda ko‘rinish. Mavsumiy sarguzasht previewi kodda topilmadi — alohida qo‘shilishi kerak.
+
 ## V98 — Deploydan oldingi tekshiruv (2026-12-27)
 - Tuzatildi: ilova yopilayotganda yuborilgan taplar yo‘qolmasligi uchun `/api/coins` so‘rovi `keepalive` bilan ketadi.
 - Tekshirildi: testlar, baza sxemasi va migratsiyalar mosligi, esbuild bilan yig‘ish va brauzerda 5 bo‘lim (soxta API, soxta ikonkalar).
@@ -317,3 +508,28 @@
 - Portal runlari faqat shaffoflik bilan animatsiya qilinadi; yorug'lik statik filtr bilan.
 - Tap paytida har bir bosishda localStorage ga yozish olib tashlandi: hisoblagich xotirada, sekundiga bir marta va ilova yopilganda saqlanadi.
 - Ilova yashirilganda (visibilitychange) ham hisoblagich saqlanadi.
+
+## V99 (2026-12-28)
+- Star Trail, Egg Memory, Realm Rift va Clan Starfall ishlaydigan o‘yinlarga aylantirildi (mukofotsiz, faqat qurilmada).
+- Tekshirildi: testlar 42/42, esbuild. Tekshirilmagan: npm run build, telefonda sinov.
+
+## V100 (2026-12-28)
+- Haftalik davlatlar jangi: bosh ekranda tugma, VS paneli, hisob har dushanba 00:00 UTC dan yangilanadi.
+- Tekshirilmagan: npm run build, telefonda sinov.
+
+## V101 (2026-12-28)
+- Davlatlar jangi: otgan hafta golibi korsatiladi; golib davlatda 1000+ tanga yiggan oyinchiga bir marta +10000 tanga.
+- Tekshirildi: testlar 44/44, esbuild. Tekshirilmagan: npm run build, telefonda sinov.
+
+## V102 (2026-12-28)
+- Har bir oyinchi bitta oz davlatini yaratishi va taklif havolasi yuborishi mumkin. Migratsiya 0013_custom_countries.sql.
+- Tekshirildi: testlar, esbuild. Tekshirilmagan: npm run build, Telegramda havola sinovi.
+
+## V103 (2026-12-28)
+- Dostlar bolimi ixchamlashtirildi: ulashish tepada, mukofotlar royxati aniq raqamlar bilan.
+
+## V105 (2026-12-28)
+- Golden World olib tashlandi.
+
+## V106 (2026-12-28)
+- Pastki menyu 6 bolim: Asosiy, Reyting, Profil, Omad, Dostlar, Vazifalar.
