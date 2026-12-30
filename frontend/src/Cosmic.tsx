@@ -1,3 +1,4 @@
+import { onTouch } from './touch'
 // V38 preview experiences: local only, no API, no GOLD/XP.
 import { useEffect, useState, type ReactNode } from 'react'
 import { t } from './i18n'
@@ -10,7 +11,7 @@ export function MeteorCatch() {
   const [score, setScore] = useState(0)
   const done = score >= 10
   return <>
-    <div className="cosmic-grid">{Array.from({ length: 9 }, (_, i) => <button type="button" key={i} className={i === cell && !done ? 'chip active' : 'chip'} aria-label={t(i === cell && !done ? 'Meteor' : 'Bo‘sh katak')} onClick={() => { if (i !== cell || done) return; setScore(score + 1); setCell((cell + 1 + Math.floor(Math.random() * 8)) % 9) }}>{i === cell && !done ? '●' : '·'}</button>)}</div>
+    <div className="cosmic-grid">{Array.from({ length: 9 }, (_, i) => <button type="button" key={i} className={i === cell && !done ? 'chip active' : 'chip'} aria-label={t(i === cell && !done ? 'Meteor' : 'Bo‘sh katak')} {...onTouch(() => { if (i !== cell || done) return; setScore(score + 1); setCell((cell + 1 + Math.floor(Math.random() * 8)) % 9) })}>{i === cell && !done ? '●' : '·'}</button>)}</div>
     <Note>{done ? t('Barcha meteorlar tutildi!') : `${score}/10`}</Note>
     {done && <button type="button" className="chip" onClick={() => setScore(0)}>{t('Yana o‘ynash')}</button>}
   </>
@@ -42,7 +43,7 @@ function RiftRun() {
   }
   return <>
     <div className="cosmic-stage" key={shown}>{playing ? MARKS[seq[shown]] : running ? t('Takrorlang') : '◆'}</div>
-    <div className="cosmic-grid four">{MARKS.map((m, i) => <button type="button" key={m} className="chip" disabled={!running || playing} onClick={() => press(i)}>{m}</button>)}</div>
+    <div className="cosmic-grid four">{MARKS.map((m, i) => <button type="button" key={m} className="chip" disabled={!running || playing} {...onTouch(() => press(i))}>{m}</button>)}</div>
     <Note>{running ? t('{0} s · {1}-bosqich', left, seq.length) : seq.length ? t('Mashq yakunlandi: {0} bosqich.', seq.length - 1) : t('Belgilar ketma-ketligini eslab qoling.')}</Note>
     {!running && <button type="button" className="chip" onClick={start}>{t('Boshlash')}</button>}
   </>

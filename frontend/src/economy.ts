@@ -1,6 +1,6 @@
 // Coin rules shared by the Mini App and the Worker. The Worker is the source of truth.
 export type Up = 'tap' | 'tank' | 'nest' | 'mine' | 'obsidian' | 'forge' | 'vault' | 'dragon'
-export type Wallet = { coins: number; total: number; taps: number; energy: number; at: number; day: string; streak: number; days: number; fire?: number; fireDay?: string; fireUsed?: number; up: Record<Up, number> }
+export type Wallet = { coins: number; total: number; taps: number; energy: number; at: number; day: string; streak: number; days: number; fire?: number; fireDay?: string; fireUsed?: number; glvl?: number; glvlDay?: string; up: Record<Up, number> }
 export const RANKS = [0, 250_000, 1_500_000, 7_500_000, 30_000_000, 150_000_000]
 // Weekly clan chests: [coins the whole clan must earn, reward for each active member]
 export const CLAN_CHESTS = [[2_000_000, 25_000], [10_000_000, 100_000], [50_000_000, 400_000]] as const
@@ -11,7 +11,7 @@ export const LEAGUES = [ // name, egg light, egg dark
 ] as const
 const price = (base: number, grow: number) => (level: number) => Math.round(base * grow ** level)
 export const COSTS: Record<Up, (level: number) => number> = { tap: price(200, 2.2), tank: price(250, 2), nest: price(500, 1.8), mine: price(3_000, 1.9), obsidian: price(20_000, 1.9), forge: price(90_000, 1.9), vault: price(500_000, 2), dragon: price(2_500_000, 2) }
-const CARDS = { nest: 120, mine: 600, obsidian: 2_500, forge: 9_000, vault: 40_000, dragon: 150_000 } // coins per hour per level
+export const CARDS = { nest: 720, mine: 600, obsidian: 2_500, forge: 9_000, vault: 40_000, dragon: 150_000 } // coins per hour per level
 const OFFLINE_CAP = 3 * 3600 // seconds of passive income kept while away
 export const rates = (w: Wallet) => ({ power: 1 + w.up.tap, max: 500 + 250 * w.up.tank, hour: Object.entries(CARDS).reduce((sum, [id, n]) => sum + n * (w.up[id as Up] ?? 0), 0) })
 export const fresh = (now = Date.now()): Wallet => ({ coins: 0, total: 0, taps: 0, energy: 500, at: now, day: '', streak: 0, days: 0, up: { tap: 0, tank: 0, nest: 0, mine: 0, obsidian: 0, forge: 0, vault: 0, dragon: 0 } })
@@ -37,7 +37,7 @@ export function buy(w: Wallet, id: Up) {
   settle(w)
   const level = w.up[id] ?? 0, cost = COSTS[id](level)
   if (w.coins < cost) return
-  w.coins -= cost; w.up[id] = level + 1
+  w.coins -= cost; w.total = Math.max(0, w.total - cost); w.up[id] = level + 1
 }
 export const CHEST = 500, FIRES = 3
 export function lightFire(w: Wallet, day: string) {

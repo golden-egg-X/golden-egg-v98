@@ -33,11 +33,18 @@ export function Mine({ day, taps, active }: { day: string; taps: number; active:
   const [drops, setDrops] = useState<Drop[]>([])
   const [score, setScore] = useState(0)
   const [result, setResult] = useState<number | null>(null)
-  useEffect(() => { try { localStorage.setItem('golden-egg-mine', JSON.stringify(wallet)) } catch { /* memory only */ } }, [wallet])
+  // Save at most once every 2 s, and only while the screen is open: no background writes on a phone.
   useEffect(() => {
-    const t = window.setInterval(() => setWallet(w => accrue(w, Date.now())), 3000)
+    if (!active) return
+    const id = window.setTimeout(() => { try { localStorage.setItem('golden-egg-mine', JSON.stringify(wallet)) } catch { /* memory only */ } }, 2000)
+    return () => window.clearTimeout(id)
+  }, [wallet, active])
+  // Passive income ticks only while the screen is visible and the app is in front.
+  useEffect(() => {
+    if (!active) return
+    const t = window.setInterval(() => { if (!document.hidden) setWallet(w => accrue(w, Date.now())) }, 3000)
     return () => window.clearInterval(t)
-  }, [])
+  }, [active])
   // Each new tap today is worth one dust. A new day restarts the counter.
   useEffect(() => {
     setWallet(w => {

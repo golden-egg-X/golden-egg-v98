@@ -1,3 +1,4 @@
+import { onTouch } from './touch'
 // V38.1 preview: Meteor Catch practice round. Local only: no GOLD/XP, no server calls, the score is not a reward.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { t } from './i18n'
@@ -29,11 +30,15 @@ export function MeteorCatch() {
       ticks++
       setLeft(l => Math.max(0, l - TICK_MS))
       // Targets expire on their own; a missed one simply fades out.
-      setTargets(list => list.map(tg => ({ ...tg, life: tg.life - TICK_MS })).filter(tg => tg.life > 0))
-      if (ticks % 2 === 0) {
-        const spawn: Target = { id: nextId.current++, x: 10 + Math.random() * 74, y: 12 + Math.random() * 70, life }
-        setTargets(list => [...list.slice(-2), spawn])
-      }
+      // One state update per tick: age the targets, drop expired ones, and add a new one every second.
+      const spawn: Target | null = ticks % 2 === 0
+        ? { id: nextId.current++, x: 10 + Math.random() * 74, y: 12 + Math.random() * 70, life }
+        : null
+      setTargets(list => {
+        const aged = list.reduce<Target[]>((out, tg) => { const l = tg.life - TICK_MS; if (l > 0) out.push({ ...tg, life: l }); return out }, [])
+        if (spawn) aged.push(spawn)
+        return aged.length > 3 ? aged.slice(-3) : aged
+      })
     }, TICK_MS)
     return () => window.clearInterval(id)
   }, [phase, life])
@@ -63,7 +68,7 @@ export function MeteorCatch() {
     <div className="meteor-field">
       {phase === 'playing' && targets.map(tg => <button type="button" key={tg.id} className="meteor-hit"
         style={{ left: `${tg.x}%`, top: `${tg.y}%`, '--ttl': `${tg.life}ms` } as CSSProperties}
-        aria-label={t('Meteorni tutish')} onClick={() => catchIt(tg.id)}><span aria-hidden="true">●</span></button>)}
+        aria-label={t('Meteorni tutish')} {...onTouch(() => catchIt(tg.id))}><span aria-hidden="true">●</span></button>)}
       {phase === 'playing' && score > 0 && <b key={score} className="meteor-plus" aria-hidden="true">+1</b>}
       {phase !== 'playing' && <div className="meteor-center">
         {phase === 'done' && <b>{t('Mashq tugadi')} · {score}</b>}

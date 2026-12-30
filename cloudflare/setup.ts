@@ -6,9 +6,22 @@ import { commandList } from './bot.ts';
 const ready = new WeakSet<object>();
 
 /** Jadvallarni yo'q bo'lsa yaratadi (har bir baza uchun bir marta). */
+// Columns added after launch. Checked on the first request of each instance, so the app works even before `migrate` has run.
+const ADDED_COLUMNS: [table: string, column: string, type: string][] = [['users', 'contact_username', 'TEXT']];
+
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (ready.has(db)) return;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const { results } = await db.prepare(`SELECT name FROM pragma_table_info('${table}') WHERE name = ?1`).bind(column).all();
+    if (results.length) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`).run();
+    } catch (e) {
+      // Two instances may start at the same moment: the second one finds the column already there.
+      if (!/duplicate column/i.test(String(e))) throw e;
+    }
+  }
   ready.add(db);
 }
 

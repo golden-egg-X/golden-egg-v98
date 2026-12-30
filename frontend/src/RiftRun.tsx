@@ -1,3 +1,4 @@
+import { onTouch } from './touch'
 // V38.2 preview: Rift Run memory drill. Local only: no GOLD/XP, no server calls. The score is not a reward.
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
@@ -71,7 +72,7 @@ export function RiftRun() {
       {PADS.map((icon, i) => <button type="button" key={i}
         className={`rift-pad rift-pad-${i}${lit === i ? ' is-lit' : ''}`}
         disabled={phase !== 'input'} aria-label={t('Tugma {0}', i + 1)}
-        onClick={() => press(i)}><span aria-hidden="true">{icon}</span></button>)}
+        {...onTouch(() => press(i))}><span aria-hidden="true">{icon}</span></button>)}
     </div>
     <div className="rift-status" role="status">{message}</div>
     {(phase === 'idle' || phase === 'over') && <button type="button" className="chip active" onClick={start}>{t(phase === 'over' ? 'Qayta boshlash' : 'Boshlash')}</button>}

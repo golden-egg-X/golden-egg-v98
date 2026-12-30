@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "cd frontend && npm install && npm run build",
-    "test": "node --experimental-sqlite --experimental-strip-types --test tests/worker.test.ts tests/taps.test.ts",
+    "test": "node --experimental-sqlite --experimental-strip-types --test tests/worker.test.ts tests/taps.test.ts tests/glevel.test.ts tests/i18n.test.ts",
     "deploy": "wrangler deploy",
     "migrate": "wrangler d1 migrations apply golden-egg-db --remote"
   },

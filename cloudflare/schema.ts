@@ -1,6 +1,9 @@
 // cloudflare/migrations/*.sql dan olingan. Hamma buyruq takrorlansa ham xavfsiz.
 // Yangi migration qo'shsangiz, buyrug'ini shu yerga ham yozing.
 export const SCHEMA: string[] = [
+  "CREATE TABLE IF NOT EXISTS game_points (user_id INTEGER NOT NULL, day TEXT NOT NULL, points INTEGER NOT NULL, PRIMARY KEY (user_id, day))",
+  "CREATE TABLE IF NOT EXISTS story_cards (user_id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, img BLOB NOT NULL)",
+
   "CREATE TABLE IF NOT EXISTS game_profile (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  username TEXT NOT NULL DEFAULT 'Guest',\n  gold INTEGER NOT NULL DEFAULT 1200 CHECK (gold >= 0),\n  xp INTEGER NOT NULL DEFAULT 80 CHECK (xp >= 0),\n  level INTEGER NOT NULL DEFAULT 1 CHECK (level >= 1),\n  referrals INTEGER NOT NULL DEFAULT 0 CHECK (referrals >= 0)\n)",
   "CREATE TABLE IF NOT EXISTS egg_claims (\n  claim_day TEXT PRIMARY KEY,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n)",
   "INSERT OR IGNORE INTO game_profile (id, username, gold, xp, level, referrals)\nVALUES (1, 'Guest', 1200, 80, 1, 0)",
