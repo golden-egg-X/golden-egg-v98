@@ -11,3 +11,16 @@ jobs:
       - run: npm test
       - run: cd frontend && npm ci && npm run build
       - run: npx wrangler d1 migrations apply golden-egg-db --local
+      - name: Apply production D1 migrations
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npx wrangler d1 migrations apply golden-egg-db --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy GOLDEN EGG
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
