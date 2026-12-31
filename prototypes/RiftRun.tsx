@@ -1,7 +1,7 @@
 import { onTouch } from './touch'
 // V38.2 preview: Rift Run memory drill. Local only: no GOLD/XP, no server calls. The score is not a reward.
 import { useEffect, useState } from 'react'
-import { t } from './i18n'
+import { t } from '../frontend/src/i18n'
 
 type Phase = 'idle' | 'show' | 'input' | 'over'
 

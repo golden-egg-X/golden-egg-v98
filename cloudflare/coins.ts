@@ -3,6 +3,10 @@ import { CHAIN, friendRate, COUNTRIES, COUNTRY_WAIT, CLAN_CHESTS, CLAN_MIN_OWN, 
 const MAX_TAPS_PER_SEC = 15
 export const WAR_REWARD = 50_000
 export const WAR_MIN = 1_000 // own coins needed last week, so idle accounts earn nothing
+/** A member's share never goes below zero: spending older savings cannot hurt teammates. */
+export function floorShares(w: any) {
+  for (const k of ['base', 'cbase', 'kbase']) if (typeof w[k] === 'number' && w.total < w[k]) w[k] = w.total
+}
 type Fighter = { cweek?: string; ccode?: string; cbase?: number; pweek?: string; pcode?: string; pscore?: number; warPaid?: string }
 
 /** Server-side coin wallet: the phone only reports taps, the server does the maths. */
@@ -26,6 +30,7 @@ export async function syncCoins(db: any, userId: number, body: any) {
   const week = monday.toISOString().slice(0, 10)
   const clan = (await db.prepare('SELECT clan_id FROM clan_members WHERE user_id = ?1').bind(userId).first())?.clan_id ?? 0
   const war = w as Wallet & { week?: string; clan?: number; base?: number }
+  const weekBase = war.week === week && war.clan === clan ? war.base : undefined
   if (war.week !== week || war.clan !== clan) { war.week = week; war.clan = clan; war.base = w.total }
   if (asked || !row) timed.tapAt = now
   else timed.tapAt ??= w.at
@@ -35,6 +40,9 @@ export async function syncCoins(db: any, userId: number, body: any) {
   // Earnings of this wallet (taps and passive income). The inviter gets 5% of it; this wallet is never reduced.
   const before = w.total
   settle(w, now)
+  // Permanent clan share: starts at zero on joining and is never reset by the week.
+  const team = w as Wallet & { kclan?: number; kbase?: number }
+  if (team.kclan !== clan) { team.kbase = team.kclan === undefined ? weekBase ?? w.total : w.total; team.kclan = clan }
   // Country is the player's own choice; a new player starts in the inviter's country.
   const home = w as Wallet & { country?: string; countryAt?: number }
   if (!row) {
@@ -50,7 +58,7 @@ export async function syncCoins(db: any, userId: number, body: any) {
   // Weekly country war: only coins earned this week for the current country.
   const last = lastWeek(now)
   if (fight.pweek === last && fight.warPaid !== last && (fight.pscore ?? 0) >= WAR_MIN && (await warWinner(db, now))?.code === fight.pcode) {
-    fight.warPaid = last; w.coins += WAR_REWARD; w.total += WAR_REWARD; war.base = (war.base ?? 0) + WAR_REWARD
+    fight.warPaid = last; w.coins += WAR_REWARD; w.total += WAR_REWARD; war.base = (war.base ?? 0) + WAR_REWARD; team.kbase = (team.kbase ?? 0) + WAR_REWARD
   }
   if (home.country && (fight.cweek !== week || fight.ccode !== home.country)) { fight.cweek = week; fight.ccode = home.country; fight.cbase = w.total }
   // Distinct days with real taps: a throwaway account made in one sitting never counts as a friend.
@@ -59,11 +67,13 @@ export async function syncCoins(db: any, userId: number, body: any) {
   for (let i = Math.min(asked, limit, 2000); i > 0 && tapOnce(w); i--) applied++
   // Taps the server accepted for this batch; a resent batch gets the same number back, so the phone subtracts it once.
   if (batch && !tapReplay) done.tn = applied
-  w.earned = (w.earned || 0) + Math.max(0, w.total - before)
+  const earning = w as Wallet & { earned?: number }
+  earning.earned = (earning.earned || 0) + Math.max(0, w.total - before)
   if (actReplay) { /* already applied with this batch: never buy twice */ }
   else if (body?.action === 'daily') claimDaily(w, new Date(now).toISOString().slice(0, 10))
   else if (body?.action === 'fire') lightFire(w, new Date(now).toISOString().slice(0, 10))
   else if (typeof body?.action === 'string' && Object.hasOwn(COSTS, body.action)) buy(w, body.action as Up)
+  floorShares(w)
   await chainRewards(db, userId, w, now)
   // The version check stops two parallel requests from spending the same coins.
   const saved = await db.prepare(`INSERT INTO coin_wallets (user_id, data, total, ver) VALUES (?1, ?2, ?3, 1)
@@ -76,12 +86,11 @@ export async function syncCoins(db: any, userId: number, body: any) {
 let warCache: { db: unknown; at: number; rows: unknown[] } | null = null
 export async function clanWar(db: any) {
   if (warCache?.db === db && Date.now() - warCache.at < 60_000) return warCache.rows
-  const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
-  const { results } = await db.prepare(`SELECT c.name, CAST(SUM(json_extract(w.data, '$.total') - json_extract(w.data, '$.base')) AS INTEGER) AS score
+  const { results } = await db.prepare(`SELECT c.name, CAST(SUM(json_extract(w.data, '$.total') - json_extract(w.data, '$.kbase')) AS INTEGER) AS score
     FROM clans c JOIN clan_members m ON m.clan_id = c.id JOIN users u ON u.telegram_id = m.user_id AND u.hidden = 0
     JOIN coin_wallets w ON w.user_id = m.user_id
-    WHERE json_extract(w.data, '$.week') = ?1 AND json_extract(w.data, '$.clan') = c.id
-    GROUP BY c.id HAVING score > 0 ORDER BY score DESC LIMIT 10`).bind(d.toISOString().slice(0, 10)).all()
+    WHERE json_extract(w.data, '$.kclan') = c.id
+    GROUP BY c.id HAVING score > 0 ORDER BY score DESC LIMIT 10`).all()
   warCache = { db, at: Date.now(), rows: results }
   return results
 }
@@ -185,8 +194,8 @@ export async function leagueBoard(db: any, userId: number, asked: number) {
   const min = RANKS[league], max = RANKS[league + 1] ?? Number.MAX_SAFE_INTEGER
   const from = 'FROM coin_wallets w JOIN users u ON u.telegram_id = w.user_id AND u.hidden = 0 WHERE w.total >= ?1 AND w.total < ?2'
   // Independent reads run side by side, so the rating opens faster.
-  const [{ results }, crew, ahead, countries, champion] = await Promise.all([
-    db.prepare(`SELECT u.first_name AS name, w.total AS score ${from} ORDER BY w.total DESC, w.user_id LIMIT 50`).bind(min, max).all(),
+  const [{ results }, crew, ahead, countries, champion, self] = await Promise.all([
+    db.prepare(`SELECT u.first_name AS name, u.contact_username AS contact, w.total AS score, w.user_id = ?3 AS me ${from} ORDER BY w.total DESC, w.user_id LIMIT 50`).bind(min, max, userId).all() as Promise<{ results: { name: string; contact: string | null; score: number; me: number }[] }>,
     db.prepare(`SELECT COUNT(*) AS joined,
       SUM(CASE WHEN json_extract(c.data, '$.taps') >= 1000 THEN 1 ELSE 0 END) AS active,
       SUM(CASE WHEN json_extract(c.data, '$.tapDays') >= 3 THEN 1 ELSE 0 END) AS loyal
@@ -194,8 +203,9 @@ export async function leagueBoard(db: any, userId: number, asked: number) {
     league === own ? db.prepare(`SELECT COUNT(*) AS n ${from} AND w.total > ?3`).bind(min, max, mine).first() : null,
     countryBoard(db).then(rows => named(db, rows as any[])),
     warWinner(db).then(row => named(db, [row].filter(Boolean) as any[])),
+    db.prepare('SELECT contact_username AS contact FROM users WHERE telegram_id = ?1').bind(userId).first() as Promise<{ contact: string | null } | null>,
   ])
-  return { league, own, mine, position: ahead ? ahead.n + 1 : null, rows: results, countries, champion: champion[0] ?? null, me: { taps: w.taps ?? 0, days: w.days ?? 0 }, crew: { joined: crew?.joined ?? 0, active: crew?.active ?? 0, loyal: crew?.loyal ?? 0 }, country: w.country ?? null }
+  return { league, own, mine, position: ahead ? ahead.n + 1 : null, rows: results.map(r => ({ name: r.name, score: r.score, contact: r.contact ?? null, me: !!r.me })), contact: self?.contact ?? null, countries, champion: champion[0] ?? null, me: { taps: w.taps ?? 0, days: w.days ?? 0 }, crew: { joined: crew?.joined ?? 0, active: crew?.active ?? 0, loyal: crew?.loyal ?? 0 }, country: w.country ?? null }
 }
 
 /** Clan chest state; with a tier number it also opens that chest, once per player per week. */
@@ -212,7 +222,7 @@ export async function clanChest(db: any, userId: number, tier?: unknown) {
   if (chest && clan >= chest[0] && own >= CLAN_MIN_OWN && !opened.includes(i)) {
     opened = [...opened, i]; w.chest = { week: w.week, got: opened }
     // Gifts do not count towards the next chest: the weekly base moves up with them.
-    w.coins += chest[1]; w.total += chest[1]; w.base += chest[1]
+    w.coins += chest[1]; w.total += chest[1]; w.base += chest[1]; if (typeof w.kbase === 'number') w.kbase += chest[1]
     const saved = await db.prepare('UPDATE coin_wallets SET data = ?2, total = ?3, ver = ver + 1 WHERE user_id = ?1 AND ver = ?4')
       .bind(userId, JSON.stringify(w), Math.floor(w.total), row.ver).run()
     if (!saved.meta.changes) return null

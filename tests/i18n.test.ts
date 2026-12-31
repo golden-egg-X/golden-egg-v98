@@ -44,3 +44,10 @@ test('no new 3-language blocks outside the translation table', () => {
   }
   assert.ok(count <= 27, `inline uz/ru/en ternaries: ${count} (limit 27). Add the text to the i18n table instead.`);
 });
+
+test('every task title sent by the server has a translation', () => {
+  const server = readFileSync(new URL('../cloudflare/worker.ts', import.meta.url), 'utf8');
+  const known = new Set(rows.map((r) => r.cells[0]));
+  const missing = [...server.matchAll(/^\s+\w+: \{ title: '([^']+)', gold/gm)].map((m) => m[1]).filter((t) => !known.has(t));
+  assert.deepEqual(missing, []);
+});

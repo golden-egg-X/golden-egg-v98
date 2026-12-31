@@ -1,6 +1,6 @@
 // Dragon relic eggs: dark armour plates split by inner fire. Painted once per league;
 // afterwards only the glow layer's opacity moves.
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { memo, useEffect, useRef, type CSSProperties } from 'react'
 type V = [number, number, number]
 const W = 360, H = 450
 const hash = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
@@ -21,14 +21,28 @@ const TRIM: V[] = [[70, 66, 78], [120, 150, 230], [220, 50, 70], [90, 120, 220],
 const zig = (v: number, k: number) => { const i = Math.floor(v); return hash(i, k) + (hash(i + 1, k) - hash(i, k)) * (v - i) }
 const cache: Record<number, Promise<[ImageData, ImageData]>> = {}
 // Computed in short slices, so taps and animations keep running while a new egg is painted.
-const pause = () => new Promise<void>(done => setTimeout(done))
-const paint = (tier: number) => cache[tier] ??= build(tier)
+// A slice never runs longer than about 6 ms, on a fast or a slow phone.
+let sliceStart = 0
+const breathe = async () => {
+  if (performance.now() - sliceStart < 6) return
+  await new Promise<void>(done => setTimeout(done))
+  sliceStart = performance.now()
+}
+// One egg at a time: the league screen asks for six at once, which together would freeze scrolling.
+let queue: Promise<unknown> = Promise.resolve()
+const paint = (tier: number) => {
+  if (!cache[tier]) {
+    cache[tier] = queue.then(() => build(tier))
+    queue = cache[tier].catch(() => { delete cache[tier] })
+  }
+  return cache[tier]
+}
 async function build(tier: number): Promise<[ImageData, ImageData]> {
   const N = W * H, hot = GLOW[tier], body = BODY[tier], trim = TRIM[tier], power = .45 + tier * .11
   const hi = new Float32Array(N), em = new Float32Array(N), edge = new Float32Array(N), alpha = new Float32Array(N), grain = new Float32Array(N)
   const RH = .17, CW = .34
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    if (!px && py % 24 === 23) await pause()
+    if (!px) await breathe()
     const x = (px / 1.8 - 100) / 86, y = py / 1.8 - 154, ny = y / (y < 0 ? 148 : 90), rr = x * x + ny * ny
     if (rr >= 1) continue
     const i = py * W + px, s = Math.atan2(x, Math.sqrt(1 - rr)), t = y / 112
@@ -60,7 +74,7 @@ async function build(tier: number): Promise<[ImageData, ImageData]> {
   }
   const base = new ImageData(W, H), glow = new ImageData(W, H)
   for (let i = 0; i < N; i++) {
-    if (i % (W * 40) === 0) await pause()
+    if (i % W === 0) await breathe()
     if (!alpha[i]) continue
     const px = i % W, py = (i / W) | 0, x = (px / 1.8 - 100) / 86, y = py / 1.8 - 154, ny = y / (y < 0 ? 148 : 90)
     const nz = Math.sqrt(Math.max(0, 1 - x * x - ny * ny))
@@ -83,7 +97,7 @@ async function build(tier: number): Promise<[ImageData, ImageData]> {
   }
   return [base, glow]
 }
-export function EggArt({ tier }: { tier: number }) {
+function EggArtView({ tier }: { tier: number }) {
   const a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null)
   const n = GLOW[tier] ? tier : 0
   useEffect(() => {
@@ -99,3 +113,5 @@ export function EggArt({ tier }: { tier: number }) {
     <span className="ea-body"><canvas ref={a} width={W} height={H} /><canvas ref={b} className="ea-hot" width={W} height={H} /></span>
   </span>
 }
+// Re-drawn only when the league changes, not on every wallet sync while tapping.
+export const EggArt = memo(EggArtView)

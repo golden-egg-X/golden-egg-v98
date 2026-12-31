@@ -1,3 +1,172 @@
+## v211 — tarjimalar yakunlandi
+- Username oynasi, Airdrop va TON hamyon bo‘limi es, pt, tr, id, vi, fa, ar tillariga ham tarjima qilindi.
+
+## v210 — sensor va silliqlik
+- Tap paytida tuxum rasmi qayta chizilmaydi; raqam formati keshlanadi.
+- Tez ko‘p barmoqli tapda uchqunlar cheklanadi, kuchsiz telefonda o‘chiriladi.
+- “Yana o‘ynash” kutayotganda “…” ko‘rsatadi (qotgandek tuyulmaydi).
+
+## v209 — tarjimalar
+- Davlatlar jangi va liga matnlari 7 tilga qo‘shildi (es, pt, tr, id, vi, fa, ar). Username oynasi va Airdrop hali tarjima qilinmagan.
+
+## v208 — silliqlik
+- Asosiy tugmalardagi to‘xtovsiz yaltirash olib tashlandi (har kadrda qayta bo‘yalardi).
+- Emoji-ikonka tizimi oddiy matnlarni qayta ishlamaydi va ortiqcha nusxa yaratmaydi: ekranlar yengilroq chiziladi.
+
+## v207 — tezlik va silliqlik
+- Ishlatilmagan CSS olib tashlandi: 111 KB → 55 KB (ilova tezroq ochiladi). Asosiy bo‘limlar ko‘rinishi o‘zgarmagani tekshirildi.
+- O‘yinlarda gradientlar har kadrda qayta yaratilmaydi.
+- Kuchsiz telefonlarda (3 GB xotiragacha) o‘yin yengilroq chiziladi.
+- Tuzatish: ilovadan chiqib qaytganda o‘yin 1,2 soniya kutadi, o‘yinchi darrov yutqazmaydi.
+- O‘yin matnlari yana 7 tilga tarjima qilindi (fa, ar, vi, es, pt, tr, id).
+- 64 test va brauzer tekshiruvi o‘tdi.
+
+## v206 — silliqlik
+- O‘yin paytida React qayta chizilmaydi; fon bir marta chiziladi. 64 test o‘tdi.
+
+## v205 — ovoz va olov rejimi
+- Ochko, medal, o‘yin tugashi ovozlari; ovoz tugmasi; 15+ komboda olov rejimi.
+
+## v204 — medal javoni
+- Medallar saqlanadi va o‘yin ekranida ko‘rinadi; start oldidan “OLG‘A!”.
+
+## v203 — medallar
+- Bronza/kumush/oltin medal, o‘yin ichida rekord bayrami, ajdar izi, pianino ranglari.
+
+## v202 — o‘yin effektlari
+- Kombo, portlash, silkinish, rangli fon; Ajdarda qalqon, Ovchida +1 yurak, Ninjada muz tuxum.
+
+## V201 — O‘yinlar: yangi dizayn, effektlar va yangiliklar
+
+- O‘yinlar markazi qayta ishlandi. Tepada bugungi natijalar paneli: "Bugun X/20 urinish", daraja va ♤ jami. Har bir kartada rasm tepada, pastda bugungi urinish nuqtalari, shaxsiy rekord va holat. Urinishlar tugasa karta "Ertaga qayting" deydi.
+- O‘yin ichida: ochko o‘zgarganda raqam pulsatsiya qiladi; o‘yin tugaganda ekran qisqa silkinadi va qizil-oltin chaqnash chiqadi.
+- Tugash ekranida natija kartasi: katta ball, urinishlar va mukofot. Kirish va tugash ekranlari bir uslubda.
+- Yangi rekordda konfetti chiqadi (o‘z komponenti; umumiy `.wow-confetti` uslubi o‘chirilgan ekan).
+- Tuzatish: yangi sinflar eski, ulanmagan Hub prototipining `.hub-card` / `.hub-cta` uslublari bilan to‘qnashgan edi. Ular `gh-` prefiksiga o‘tkazildi.
+- Yangi matnlar `say()` orqali (o‘zbek, rus, ingliz). Boshqa tillarda hozircha ingliz tili chiqadi.
+- Brauzer testi: 21 ta tekshiruv. Yangilari: hub 0/20 bilan boshlanadi, o‘yin tugagach natija kartasi chiqadi.
+- Kadr tezligi o‘yin paytida 60 kadr/sek. Konsolda xato yo‘q.
+- Mukofot, kunlik 5 ta urinish, o‘yin turlari va server qoidalari o‘zgarmadi (`reward.ts` va `cloudflare/games.ts` tegilmagan).
+- Ochiq: rekord konfettisi brauzerda sinalmadi (tasodifiy bosishlar bilan rekord olinmadi). Shuningdek `.ge-reveal-in` animatsiyasi eski qoida bilan o‘chirilgan ekan. Bu tuzatilmadi.
+
+## V200 — Ulanmagan prototiplar `prototypes/` papkasiga ko‘chirildi
+
+- `Hub`, `Arcade`, `Mine`, `Meteor`, `RiftRun`, `Cosmic`, `Wow` va `touch.ts` `frontend/src` dan `prototypes/` ga ko‘chirildi. Ular o‘yinchiga ko‘rinmagan va build'ga kirmagan edi, endi TypeScript tekshiruvida ham qatnashmaydi.
+- `Overlay.tsx` jonli `Reveal` ekranida ishlatiladi, shuning uchun `src` da qoldi. Prototiplarning importlari shunga moslandi.
+- Har bir prototip alohida yig‘ildi (8/8). Jonli ilova build bo‘ldi. Tarjima kalitlari (171 ta ishlatiladigan) to‘liq.
+- TypeScript xatolari 1489 dan 1119 ga tushdi. Qolganlari React turlari yo‘qligidan kelgan shovqin.
+- `prototypes/README.md` qo‘shildi: har bir faylning vazifasi va qaytarib ulash yo‘riqnomasi.
+- Ilova kodi va o‘yin qoidalari o‘zgarmadi. Backend, GOLD/XP va mukofot qoidalari tegilmagan.
+
+## V199 — Pul o‘tkazish va testlar
+
+- `tests/browser/e2e-mocked.js` da 20 ta tekshiruv. Yangi: tanga o‘tkazish (balans kamayadi) va balansdan ortiq miqdor yuborilishi so‘rovdan oldin tugmada bloklanadi.
+- Token taqsimotidagi "Jamoa" yozuvi o‘zgartirilmadi: `docs/FEATURE_STATUS.md` 500M rejani tasdiqlanmagan deb yozadi. Nomni egasi tasdiqlashi kerak.
+- Ilova kodi o‘zgarmadi. Backend, GOLD/XP va mukofot qoidalari o‘zgarmadi.
+
+## V198 — Oqimlar testi kengaydi
+
+- `tests/browser/e2e-mocked.js` da 18 ta tekshiruv. Yangi qo‘shilganlar: vazifani bajarish ("Bajarildi"), klan yaratish (taklif kodi ko‘rinadi) va server xatosidan tiklanish (xato xabari, "Qayta urinish" serverga qaytgach vazifalarni yuklaydi).
+- Server javoblari endi holatli: klan, vazifa va kuchaytirish saqlanadi, shuning uchun tekshiruvlar bir-biriga ta’sir qilmaydi.
+- Ilova kodi o‘zgarmadi. Backend, GOLD/XP va mukofot qoidalari o‘zgarmadi.
+
+## V197 — Tap yo‘lini o‘lchash va oqimlar testi
+
+- Tap ishlovchisi o‘lchandi: bir tap o‘rtacha 0,1 ms, p95 0,3 ms, eng sekini ~2 ms. Ya’ni silliqlikka ilova kodi emas, brauzer kadri ta’sir qiladi. Kod o‘zgarmadi.
+- Animatsiyalar, canvas va blur qatlamlarini birma-bir o‘chirib sinaldi: kirish kechikishiga sezilarli ta’siri yo‘q, shuning uchun ularga tegilmadi.
+- `tests/browser/e2e-mocked.js` ga 3 ta oqim qo‘shildi: kunlik bonus ("Seriya: 1"), tap kuchaytirish ("Daraja 2") va tuxum ochish (natija oynasi, keyin kun ichida qayta taklif qilinmaydi). Endi 13 ta tekshiruv, hammasi o‘tadi.
+- Backend va GOLD/XP qoidalari o‘zgarmadi.
+
+## V196 — Birinchi javobgacha bosish, klaviatura va tuzatishlar
+
+- Tuxum birinchi serverdan javob kelmaguncha bosilsa, "Yuklanmoqda..." ko‘rinadi. Oldin bosish jimgina e’tiborsiz qolardi va ilova qotib qolgandek tuyulardi.
+- O‘yin kartalari Tab va Enter/Space bilan ochiladi (klaviatura va ekran o‘quvchi uchun).
+- O‘yin oynasining yopish tugmasi tilga qarab yoziladi (oldin "close" edi).
+- O‘tkazma ekranida server noto‘g‘ri javob bersa, ilova yiqilmaydi: miqdor formatlanishidan oldin tekshiriladi.
+- Klan jurnalidagi callback parametrlari turlandi (kompilyator endi tekshiradi).
+- `tests/browser/e2e-mocked.js` qayta yozildi: joriy UI, serverning haqiqiy javob shakllari, ESM moslamasi. Eski versiya ishlamasdi (`require` ESM paketida). 10 ta tekshiruv: tap hisobi, 6 ta tab, tap kutish xabari, o‘yin klaviaturasi va yopish tugmasi. Eski build'da tekshiruv yiqiladi.
+- Backend o‘zgarmadi; GOLD/XP va mukofot qoidalariga tegilmadi.
+- Tekshiruv: Worker/unit testlar 64/64, esbuild bundle xatosiz, 640 tarjima qatori to‘liq, headless Chromium testi o‘tdi.
+- Hali qaror kerak: ulanmagan prototiplar `Hub`, `Arcade`, `Mine`, `Meteor`, `RiftRun`, `Cosmic`, `Wow` va `touch.ts` hech qayerdan chaqirilmaydi. Ularni o‘chirish yoki ulash egasining qarori.
+
+## V195 — Silliqlik va tezlik
+
+- Tap: raqamlar har bosishda emas, kadrda bir marta chiziladi.
+- Telefon soati oldinda bo‘lsa, soxta energiya va tanga ko‘rinmaydi.
+- Energiya tugaganda "Energiya tugadi" yozuvi chiqadi.
+- Kuchaytirish oynasi ochiq turganda tugmalar o‘z vaqtida yoqiladi.
+- Tuxum rasmlari navbat bilan, qisqa bo‘laklarda chiziladi.
+- Tugmalardagi cheksiz chaqmoq animatsiyasi olib tashlandi.
+- O‘yinlar: vibratsiya va uchqunlar cheklandi, ortiqcha gradientlar olib tashlandi.
+- Tarjima: reyting tugmalari, vazifa nomlari va "Jamoa" endi hamma tillarda (test qo‘shildi).
+- Past ekranda (320×568) tuxum mayda bo‘lib qolmaydi.
+- TON hamyon tugmasi boshqa tugmalar uslubida.
+- Bosh sahifa va liga nomlari 10 tilda (yangi tarjimalarni til biluvchi tekshirsin).
+- Arab va fors tillarida sonlar teskari ko‘rinmaydi.
+
+## V188 — Daraja sxemasi hujjatlandi (1 yillik reja)
+
+- `docs/LVL_SXEMA_UZ.md`: narx jadvali, o'yin ♤ daromadi taxmini va 1 yil ichida yetiladigan daraja.
+- Narx formulasi o'zgarmadi: 3000·(L+1)² − 2000. Eng yaxshi real o'yinchi 1 yilda ~18-darajaga yetadi.
+
+## V187 — O'yin ♤ oqimi tasdiqlandi (test)
+
+- O'yin ♤ uchta joyga boradi: asosiy balans (`coins`), o'yin darajasi (lvl) va o'yinlar reytingi (`game_points`).
+- O'yin ♤ egg ligasi (`total`) ga qo'shilmaydi.
+- Test kengaytirildi: `tests/worker.test.ts` da balans, liga va daraja qiymatlari tekshiriladi.
+
+## V186 — O'yin ♤ va egg liga ajratildi (to'liq)
+
+- O'yin natijasi xabari endi faqat "+♤ · #reyting" ko'rsatadi, egg ligasi yo'q.
+- O'yin story kartasi: egg ligasi va egg balansi olib tashlandi. Ko'rsatiladi: o'yin balansi, o'yin reytingi, daraja, urinishlar.
+- Daraja faqat oshadi: kesh va mahalliy qiymatning kattasi olinadi (eskirgan kesh darajani pasaytirmaydi).
+- Ochiq savol: o'yin ♤ egg balansida (`coins`) sarflanadimi.
+
+## V184 — O'yin darajasi (lvl) va o'yin ♤ ajratildi
+
+- O'yin darajasi faqat o'yinlar bo'limida ko'rinadi. Reytingga ta'siri yo'q.
+- O'yin ♤ egg jami tangasi (liga) ga qo'shilmaydi. U faqat o'yinlar reytingida ishlatiladi.
+- Daraja narxi: L → L+1 uchun 3000·(L+1)² − 2000 ♤ (2-daraja 10 000, 3-daraja 25 000, 100-daraja 29 998 000).
+- Kuniga bittadan ko'proq daraja yo'q (server `raiseLevel` bilan hisoblaydi).
+- Daraja ko'tarilganda "Maqtaning" (story) tugmasi chiqadi. Lvl faqat shu imkoniyatni beradi.
+- XP (`levelFor`, topshiriqlar) o'zgarmadi: u boshqa tizim.
+- Tuzatildi: `Games.tsx` dagi oldindan mavjud `tsc` xatosi.
+- Testlar: `tests/glevel.test.ts`.
+
+## V185 — Tuzatishlar
+
+- Daraja ko'rsatkichi serverdan keshlangan egg balansi orqali olinadi, shuning uchun boshqa qurilmada ham to'g'ri.
+- `Games.tsx` dagi doimiy `true &&` tuzatildi: urinishlar qatori endi oddiy shartsiz ko'rsatiladi (overlay ichida u har doim to'g'ri edi).
+- `Wallet` turiga `glvl`/`glvlDay` qo'shildi.
+- CI tekshiruvi: `npm test`, `npm run build`, `wrangler d1 migrations apply --local` — hammasi o'tdi.
+
+## V169 — O‘yin darajalari va storiesga “Maqtaning” tugmasi
+
+## V168 — Asosiy sahifa: tuxum kichrayib qolmaydi (liga tuxumlari bir qatorda, ochish tugmasi ixcham)
+
+## V167 — Inkubator: har darajaga soniyasiga 0,2 tanga (soatiga 720)
+
+## V166 — Inkubator daromadi ko‘rinadi
+- Daromad beradigan kartalarda hozirgi va keyingi soatlik daromad yozildi. Narx va formulalar o‘zgarmadi.
+
+## V165 — Davlat va klan noldan
+- Davlat: qo‘shilganda 0, faqat keyingi foyda; sarf va o‘tkazma ayriladi (0 dan pastga emas); har hafta 0.
+- Klan: 0 dan boshlanadi, doimiy yig‘iladi. Klan sandig‘i haftalik bo‘lib qoldi.
+- Qabul qilingan o‘tkazma davlat/klan hissasiga qo‘shilmaydi; reyting va ligada qo‘shiladi.
+
+## V164 — Sarflash va o‘tkazma
+- Sarflangan va o‘tkazilgan tanga reytingdan ham ayriladi.
+- Davlat xazinasi = a’zolarining balanslari yig‘indisi. Qo‘shilganda balans qo‘shiladi, sarflansa kamayadi.
+- Haftalik jang: hafta ichidagi sof yig‘im (sarf va o‘tkazma 100% ayriladi). Klan qoidasi o‘zgarmadi.
+
+## V163 — Davlat tanlash va yaratish ajratildi
+- Ikkita alohida tugma: “Tayyor davlatni tanlash” va “Yangi davlat yaratish”. Ekranda faqat tanlangani ko‘rinadi.
+- Xato xabari shu oynaning ichida chiqadi. Server qoidalariga tegilmadi.
+
+## V162 — Davlat bayroqlari
+- Reyting → Davlatlar jangi: har bir davlat kodi (UZ, RU, TR…) tagiga uning bayrog‘i emoji sifatida qo‘shildi. Ro‘yxatdagi 243 ta davlat uchun rasmiy bayroq, o‘yinchi yaratgan davlatlar uchun 🚩.
+- Faqat ko‘rinish o‘zgardi: tanga, ball, mukofot va server qoidalariga tegilmadi.
+
 ## V153 — Tarjimalar
 - O‘yinlar va tanga o‘tkazish matnlari 10 tilda.
 
@@ -533,3 +702,27 @@
 
 ## V106 (2026-12-28)
 - Pastki menyu 6 bolim: Asosiy, Reyting, Profil, Omad, Dostlar, Vazifalar.
+
+## Liga: Telegram username (ixtiyoriy)
+- Liga reytingida har kim o‘z ismini bossa, Telegram username kiritish paneli ochiladi. Ixtiyoriy.
+- Boshqa o‘yinchining ismini bossa, uning username va “Telegram’da yozish” tugmasi ko‘rinadi (maslahat uchun).
+- Faqat o‘z username’ini o‘zgartirish mumkin: server id’ni imzolangan initData’dan oladi.
+- Format: 5–32 belgi, harf, raqam yoki _, harf bilan boshlanadi. Boshidagi @ olib tashlanadi.
+- Telegram’dan olinadigan `users.username` ga tegilmaydi: alohida `contact_username` ustuni.
+- Ustun `ensureSchema` orqali o‘zi qo‘shiladi, `migrate` shart emas.
+- API: `POST /api/contact` {username}. Liga qatorlarida Telegram ID yuborilmaydi.
+
+## Silliqlik: bosish paytida dekorativ animatsiyalar pauza
+- Barmoq bosayotganda (`html.tapping`) liga darajasi, brend, asosiy tugmalar va ritm yorqinligidagi cheksiz animatsiyalar pauza bo‘ladi. Bosish tugagach 450 ms dan keyin davom etadi. Ko‘rinish o‘zgarmaydi, faqat bosish fidbeki kadr byudjetini oladi.
+- React state yangilanmaydi: faqat klass almashtiriladi.
+
+## Tarjima tekshiruvi
+- Tarjima jadvali: 600+ qator, har birida 10 til. Takroriy kalit olib tashlandi (Tez kunda).
+- Qo‘shilgan testlar: qator ustunlari, bo‘sh tarjima, takroriy kalit, uch tilli inline bloklar soni (27 dan oshmasligi kerak).
+- Ochiq: Airdrop, TapHome, Leagues, TonWallet, Galaxy ichidagi ~306 matn faqat uz/ru/en bo‘yicha. Qolgan 7 tilda ingliz tilida chiqadi. Ularni jadvalga ko‘chirish kerak.
+
+## v212 — tuzatishlar va tezlik
+- Server TypeScript tekshiruvidagi 5 ta xato tuzatildi (bot.ts, coins.ts); endi `tsc --noEmit` xatosiz o‘tadi.
+- Frontend build (`npm run build`) haqiqatda ishga tushirildi va xatosiz o‘tadi; testlar 64/64.
+- Asosiy tap ekrani sahifa yashirin bo‘lganda sekundlik ishni to‘xtatadi (batareya va protsessor tejaladi).
+- Mini-o‘yinda muddati o‘tgan zarrachalar hammasi tozalanadi, yangi zarrachalar to‘xtab qolmaydi.

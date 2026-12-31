@@ -1,7 +1,7 @@
 import { onTouch } from './touch'
 // V38.1 preview: Meteor Catch practice round. Local only: no GOLD/XP, no server calls, the score is not a reward.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { t } from './i18n'
+import { t } from '../frontend/src/i18n'
 
 type Target = { id: number; x: number; y: number; life: number }
 type Phase = 'idle' | 'playing' | 'done'

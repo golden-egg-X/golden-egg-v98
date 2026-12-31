@@ -1,7 +1,6 @@
-import { syncCoins } from './coins.ts';
+import { syncCoins, floorShares } from './coins.ts';
 
 const MIN = 1;
-const WAR_SHARE = 0.5; // janglar va klan sandig'ida o'tkazmaning hisobga olinadigan ulushi
 
 /** Tanga o'tkazish (limitsiz). Balans ham, `total` (reyting, liga, janglar) ham ko'chadi. */
 export async function sendCoins(db: any, userId: number, body: any) {
@@ -29,12 +28,10 @@ export async function sendCoins(db: any, userId: number, body: any) {
   Object.assign(w, { coins: w.coins - n, total: Math.max(0, w.total - n), tkey: key });
   o.coins += n;
   o.total += n;
-  // Hisob = total - base: base'ni 50% ga surish janglarga faqat 50% ta'sir qoldiradi.
-  const cut = Math.round(n * (1 - WAR_SHARE));
-  for (const k of ['base', 'cbase']) {
-    if (typeof w[k] === 'number') w[k] -= cut;
-    if (typeof o[k] === 'number') o[k] += cut;
-  }
+  // Davlat va klan hissasi = total - base. Yuboruvchidan to'liq ayriladi (noldan pastga tushmaydi);
+  // qabul qilingan tanga foyda emas, shuning uchun qabul qiluvchining hissasiga qo'shilmaydi.
+  floorShares(w);
+  for (const k of ['base', 'cbase', 'kbase']) if (typeof o[k] === 'number') o[k] += n;
   w.tlog = [{ n: -n, id: to, name: other.name, at }, ...(w.tlog ?? [])].slice(0, 10);
   o.tlog = [{ n, id: userId, name: mine.name, at }, ...(o.tlog ?? [])].slice(0, 10);
   // Bitta so'rov: ikkala hamyon birga o'zgaradi yoki hech biri o'zgarmaydi.

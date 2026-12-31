@@ -1,8 +1,9 @@
+import { setStoryLink } from './storyLink'
 import { Leagues } from './Leagues'
 import { invitedTo } from './invite'
 import { Invite } from './FriendReward'
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { Egg, Home, ListTodo, Users, Trophy, UserRound, Gift, Crown, ChevronRight, Sparkles, Vote } from 'lucide-react'
+import { Egg, Home, ListTodo, Users, Trophy, UserRound, Gift, Crown, Sparkles } from 'lucide-react'
 import { TapHome } from './TapHome'
 import { Boundary } from './Boundary'
 import Support from './Support'
@@ -25,6 +26,13 @@ function later<P extends object>(load: () => Promise<{ default: ComponentType<P>
 const Transfer = later(loaders.send), Soon = later(loaders.soon), Broadcast = later(loaders.broadcast), Starfall = later(loaders.quests), Airdrop = later(loaders.airdrop), Rules = later(loaders.rules)
 
 type Profile = { username: string; gold: number; xp: number; level: number; rank: string; invited: number; referrals: number; hidden: boolean; eggOpened: boolean; referralLink: string | null }
+// Subscription tasks: the link opens here, the server checks membership and pays once.
+const SUB_CHATS: Record<string, string> = { sub_channel: 'golden_egg_kanal', sub_group: 'golden_egg_chat' }
+const openChat = (name: string) => {
+  const url = `https://t.me/${name}`, tg = window.Telegram?.WebApp
+  if (tg?.initData && tg.openTelegramLink) tg.openTelegramLink(url)
+  else window.open(url, '_blank', 'noopener')
+}
 type TaskItem = { id: string; title: string; gold: number; xp: number; done: boolean; question?: string; options?: string[] }
 type Achievement = { id: string; title: string; description: string; gold: number; xp: number; progress: number; goal: number; completed: boolean; claimed: boolean }
 type ClanMember = { ref: number; role: 'owner' | 'member'; joined_at: string; name: string; is_you: boolean }
@@ -33,7 +41,7 @@ type ClanEvent = { action: 'created' | 'joined' | 'left' | 'kicked'; created_at:
 type Funnel = { shares: number; registered: number; verified: number; active: number; criteria: { verified: string; active: string } }
 type Row = { position: number; name: string; score: number; me: boolean; mine?: boolean; members?: number }
 type EggInfo = { id: string; title: string; gold: number; xp: number; need: string; unlocked: boolean; items: { name: string; at: number; owned: boolean }[] }
-type Board = 'league' | 'war' | 'referral' | 'clan'
+type Board = 'league' | 'war' | 'referral' | 'clan' | 'games'
 type Campaign = { id: string; title: string; description: string; starts_at: string | null; ends_at: string | null; goal_count: number | null; participants: number; joined: boolean; my_status: string | null }
 type AdminMetrics = { period_days: number; users: { total: number; new: number }; events: { event_name: string; count: number }[]; campaigns: { id: string; title: string; participants: number; qualified: number }[]; referral_funnel: { verified: number; retained_day3: number; retained_day7: number }; fraud_queue: { status: string; severity: string; count: number }[] }
 type FraudFlag = { id: number; reason_code: string; severity: string; status: string; created_at: string }
@@ -146,9 +154,6 @@ export default function App() {
   const [adminPeriod, setAdminPeriod] = useState<7 | 30 | 90>(7)
   const [adminAccess, setAdminAccess] = useState<'checking' | 'allowed' | 'denied'>('checking')
   const [proposals, setProposals] = useState<Proposal[]>([])
-  const [proposalTitle, setProposalTitle] = useState('')
-  const [proposalDescription, setProposalDescription] = useState('')
-  const [proposalCategory, setProposalCategory] = useState('community')
   // Echo Hunt: the server decides whether today's signal is found and what its fragment says.
   const [echo, setEcho] = useState<{ found: boolean; lore: string | null }>({ found: false, lore: null })
   useEffect(() => { api<{ found: boolean; lore: string | null }>('/api/echo').then(setEcho).catch(() => {}) }, [])
@@ -168,11 +173,11 @@ export default function App() {
   // Egg-opening reveal: the card shows only the reward the server returned.
   const [reveal, setReveal] = useState<{ reward: Reward | null } | null>(null)
 
-  const [motion, setMotion] = useState(() => read('golden-egg-motion') ?? (read('golden-egg-calm') === '1' ? 'off' : ((navigator as any).deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'full'))
+  // Animation level follows the device: weak phones get the lighter effects.
+  const [motion] = useState(() => ((navigator as any).deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'full')
   const [haptic, setHaptic] = useState(() => read('golden-egg-haptic') === '1')
   const [hiddenPage, setHiddenPage] = useState(false)
   const [tasksReady, setTasksReady] = useState(false)
-  const [proposalsReady, setProposalsReady] = useState(false)
   useEffect(() => {
     const sync = () => setHiddenPage(document.hidden)
     document.addEventListener('visibilitychange', sync)
@@ -221,10 +226,6 @@ export default function App() {
         loadFunnel(),
         api<{ clan: Clan | null }>('/api/clan').then(r => showClan(r.clan)),
       ])
-      if (tab === 'dao') {
-        setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
-        setProposalsReady(true)
-      }
       if (tab === 'tasks') await Promise.all([
         api<TaskItem[]>('/api/tasks').then(list => { setTasks(arr(list)); setTasksReady(true) }),
         api<Achievement[]>('/api/achievements').then(setAchievements),
@@ -323,6 +324,7 @@ export default function App() {
     await api('/api/tasks/claim', { id, answer })
     await load()
   })
+  setStoryLink(profile?.referralLink)
   const shareWords = ({ uz: ['Ulashish', 'Yangi yutuq', 'Sen ham urinib ko‘r!'], ru: ['Поделиться', 'Новое достижение', 'Попробуй и ты!'] } as Record<string, string[]>)[getLang()] ?? ['Share', 'New achievement', 'Can you do it too?']
   const shareAchievement = (title: string) => {
     const url = profile?.referralLink, tg = window.Telegram?.WebApp
@@ -413,17 +415,6 @@ export default function App() {
     await recordShare('share')
   })
 
-  const submitProposal = () => act(async () => {
-    await api('/api/governance/proposals', { title: proposalTitle, description: proposalDescription, category: proposalCategory })
-    setProposalTitle(''); setProposalDescription('')
-    setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
-    setMessage('Taklif muhokamaga yuborildi.')
-  })
-  const castVote = (proposal_id: number, choice: 'for' | 'against' | 'abstain') => act(async () => {
-    await api('/api/governance/vote', { proposal_id, choice })
-    setProposals(arr((await api<{ proposals: Proposal[] }>('/api/governance/proposals')).proposals))
-    setMessage('Ovozingiz qayd etildi.')
-  })
 
   const nav = [
     {id:'home',label:'Asosiy',icon:Home},
@@ -433,7 +424,6 @@ export default function App() {
     {id:'friends',label:'Do‘stlar',icon:Users},
     {id:'tasks',label:'Vazifalar',icon:ListTodo},
   ]
-  const active = tab === 'dao' ? 'profile' : tab
   const picker = <label className="lang-picker">
     <span aria-hidden="true">{lang.toUpperCase()}</span>
     <select aria-label="Language" value={lang} onChange={e => pickLang(e.target.value as Lang)}>{LANGS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
@@ -463,8 +453,11 @@ export default function App() {
         {tasksReady && tasks.length === 0 && <div className="notice">{t('Hozircha yangi vazifa yo‘q.')}</div>}
         {tasks.map(task => <div className="task-row" key={task.id}>
           <div className="task-icon"><Gift/></div>
-          <div className="task-copy"><b>{tx(task.title)}</b><small>{[task.gold && `+${task.gold} GOLD`, task.xp && `+${task.xp} XP`].filter(Boolean).join(' • ')}</small></div>
-          {task.done ? <span className="done">{t('Bajarildi')}</span> : <button className="chip" disabled={busy} onClick={() => claim(task.id)}>{t('Tekshirish')}</button>}
+          <div className="task-copy"><b>{tx(task.title)}</b><small>{[SUB_CHATS[task.id] && t('+{0} tanga', '5,000'), task.gold && `+${task.gold} GOLD`, task.xp && `+${task.xp} XP`].filter(Boolean).join(' • ')}</small></div>
+          {task.done ? <span className="done">{t('Bajarildi')}</span> : <div className="task-actions">
+            {SUB_CHATS[task.id] && <button type="button" className="chip" onClick={() => openChat(SUB_CHATS[task.id])}>{t('Obuna bo‘lish')}</button>}
+            <button type="button" className="chip" disabled={busy} onClick={() => claim(task.id)}>{t('Tekshirish')}</button>
+          </div>}
         </div>)}
       </Page>}
 
@@ -507,7 +500,7 @@ export default function App() {
           <div className="chips"><button className="chip" disabled={busy} onClick={()=>{ ask(t('Klandan chiqish') + '?', () => void leaveClanAction()) }}>{t('Klandan chiqish')}</button></div>
           {clan.role === 'owner' && <>
             <h3 className="admin-subtitle">{t('Klan jurnali')}</h3>
-            {clanEvents.length ? clanEvents.slice(0, 10).map((e, i)=><div className="admin-row" key={i}><span>{t(({created:'Klan yaratildi.',joined:'Qo‘shildi',left:'Chiqdi',kicked:'Chiqarildi'} as const)[e.action]).replace(/\.$/, '')}{e.target ? `: ${e.target}` : ''}<small>{utc(e.created_at).toLocaleString(lang)}</small></span></div>)
+            {clanEvents.length ? clanEvents.slice(0, 10).map((e: ClanEvent, i: number)=><div className="admin-row" key={i}><span>{t(({created:'Klan yaratildi.',joined:'Qo‘shildi',left:'Chiqdi',kicked:'Chiqarildi'} as const)[e.action]).replace(/\.$/, '')}{e.target ? `: ${e.target}` : ''}<small>{utc(e.created_at).toLocaleString(lang)}</small></span></div>)
               : <p className="muted">{t('Hozircha yozuv yo‘q.')}</p>}
           </>}
           {clan.role === 'owner' && clan.member_count > 1 && <p className="small-note">{t('Klandan chiqishdan oldin barcha a’zolarni chiqarib yuboring.')}</p>}
@@ -517,43 +510,20 @@ export default function App() {
       </Page>}
 
       {tab === 'ranking' && <Page title={t('Reyting')} subtitle={t('Serverda qayd etilgan haqiqiy natijalar.')}>
-        <div className="chips">{([['league','Ligalar'],['war','Davlatlar jangi'],['clan','Klan jangi'],['referral','Referal']] as const).map(([id, label]) => <button key={id} className={board === id ? 'chip active' : 'chip'} onClick={() => setBoard(id)}>{t(label)}</button>)}</div>
-        {(board === 'league' || board === 'war') && <Leagues key={board} view={board === 'war' ? 'war' : 'league'} load={q => api(`/api/coins/league${q}`)} join={code => api('/api/coins', { taps: 0, action: `country:${code}` })} create={name => api<{ status: string }>('/api/countries', { name })} share={(text, link) => {
+        <div className="chips">{([['league','Ligalar'],['war','Davlatlar jangi'],['games','O‘yinlar'],['clan','Klan jangi'],['referral','Referal']] as const).map(([id, label]) => <button key={id} className={board === id ? 'chip active' : 'chip'} onClick={() => setBoard(id)}>{t(label)}</button>)}</div>
+        {(board === 'league' || board === 'war') && <Leagues key={board} view={board === 'war' ? 'war' : 'league'} load={q => api(`/api/coins/league${q}`)} join={code => api('/api/coins', { taps: 0, action: `country:${code}` })} create={name => api<{ status: string }>('/api/countries', { name })} saveContact={username => api('/api/contact', { username })} share={(text, link) => {
           const url = link ?? profile.referralLink
           if (url) window.Telegram?.WebApp?.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
           else setTab('friends')
         }}/>}
         {board !== 'league' && board !== 'war' && (rows === null ? <p className="muted">{t(error ? 'Reytingni yuklab bo‘lmadi. Boshqa bo‘limni tanlab qayta urinib ko‘ring.' : 'Yuklanmoqda...')}</p> : rows.length === 0 ? <p className="muted">{t('Hali natija yo‘q.')}</p> :
-          rows.map(r => <div className={r.me || r.mine ? 'rank-row me' : 'rank-row'} key={r.position}><em className={`rk r${r.position}`}>{r.position}</em><b>{r.name}</b><small>{r.score} {board === 'referral' ? t('taklif') : 'XP'}{board === 'clan' ? ` • ${r.members} ${t('a’zo')}` : ''}</small></div>))}
-      </Page>}
-
-      {tab === 'dao' && <Page title="Golden Governance" subtitle={t('Hamjamiyat takliflari va maslahat ovozlari.')}>
-        <div className="notice"><Vote size={17}/> {t('Hozircha bu Telegram hisobiga asoslangan maslahat ovozidir. XKM token ovozi, treasury boshqaruvi yoki avtomatik ijro mavjud emas.')}</div>
-        <div className="admin-panel">
-          <h2>{t('Yangi taklif yuborish')}</h2>
-          <input aria-label={t('Taklif sarlavhasi')} value={proposalTitle} maxLength={100} onChange={e=>setProposalTitle(e.target.value)} placeholder={t('Taklif sarlavhasi (8–100 belgi)')}/>
-          <textarea aria-label={t('Taklif tafsiloti')} value={proposalDescription} maxLength={2000} onChange={e=>setProposalDescription(e.target.value)} placeholder={t('Muammo, taklif va kutilayotgan foyda (30–2000 belgi)')} rows={4}/>
-          <select aria-label={t('Taklif bo‘limi')} value={proposalCategory} onChange={e=>setProposalCategory(e.target.value)}>
-            <option value="community">{t('Hamjamiyat')}</option><option value="product">{t('Mahsulot')}</option><option value="ecosystem">{t('Ekotizim')}</option><option value="treasury_policy">{t('Treasury siyosati')}</option>
-          </select>
-          <button className="primary-btn" disabled={busy || proposalTitle.trim().length < 8 || proposalDescription.trim().length < 30} onClick={submitProposal}>{t('TAKLIF YUBORISH')}</button>
-          <p className="small-note">{t('Har bir hisob 24 soatda bitta taklif yuborishi mumkin. Taklif avval muhokamaga tushadi; ovoz berishni moderator ochadi.')}</p>
-        </div>
-        <div className="section-heading"><h2>{t('Hamjamiyat takliflari')}</h2><span>{t('{0} ta', proposals.length)}</span></div>
-        {!proposalsReady ? <p className="muted">{t(error ? 'Takliflarni yuklab bo‘lmadi.' : 'Yuklanmoqda...')}</p> : proposals.length === 0 ? <p className="muted">{t('Hozircha taklif yo‘q. Birinchi taklifni siz yuboring.')}</p> : proposals.map(p=><article className="campaign-card" key={p.id}>
-          <div className="campaign-kicker">{t(categoryName(p.category)).toLocaleUpperCase(lang)} · {t(p.is_open ? 'OVOZ BERISH OCHIQ' : p.status === 'voting' ? 'MUDDATI TUGAGAN' : p.status === 'closed' ? 'YOPILGAN' : 'MUHOKAMADA')}</div>
-          <h3>{p.title}</h3><p>{p.description}</p><small className="muted">{t('Muallif:')} {p.author} · {utc(p.created_at).toLocaleDateString(lang)}</small>
-          <div className="stat-grid"><Stat label={t('YOQLAYDI')} value={String(p.votes_for)}/><Stat label={t('QARSHI')} value={String(p.votes_against)}/><Stat label={t('BETARAF')} value={String(p.votes_abstain)}/></div>
-          {!!p.is_open && <div className="chips">{([['for','Yoqlayman'],['against','Qarshiman'],['abstain','Betaraf']] as const).map(([choice,label])=><button key={choice} className={p.my_vote===choice?'chip active':'chip'} disabled={busy || !!p.my_vote} onClick={()=>castVote(p.id,choice)}>{t(p.my_vote===choice?'OVOZ BERDINGIZ':label)}</button>)}</div>}
-          {p.status === 'discussion' && <p className="small-note">{t('Muhokama bosqichi. Ovoz berish moderator ko‘rib chiqqach ochiladi.')}</p>}
-        </article>)}
+          rows.map(r => <div className={r.me || r.mine ? 'rank-row me' : 'rank-row'} key={r.position}><em className={`rk r${r.position}`}>{r.position}</em><b>{r.name}</b><small>{r.score} {board === 'referral' ? t('taklif') : board === 'games' ? '♤' : 'XP'}{board === 'clan' ? ` • ${r.members} ${t('a’zo')}` : ''}</small></div>))}
       </Page>}
 
       {tab === 'profile' && rulesOpen && <Rules onBack={() => setRulesOpen(false)} />}
       {tab === 'profile' && !rulesOpen && <Page title={t('Profil')} subtitle={t('O‘yinchi hisobingiz va sozlamalar.')}>
         <Support lang={lang} send={text => api('/api/support', { text })}/>
         <button type="button" className="primary-btn" onClick={() => setRulesOpen(true)}>{t('Qoidalar')}</button>
-        <Transfer send={body => api('/api/coins/send', body)}/>
         <section className="balance-strip">
           <div><span>{t('GOLD BALANS')}</span><strong>{profile.gold.toLocaleString('en-US')}</strong></div>
           <div className="strip-divider"/>
@@ -562,22 +532,20 @@ export default function App() {
           <div><span>{t('DO‘STLAR')}</span><strong>{profile.referrals}</strong></div>
         </section>
         <div className="profile-card"><div className="avatar">◇</div><div><h3>{profile.username}</h3><p>{t('Daraja')}: {profile.level}</p></div></div>
-        <Airdrop friends={profile.referrals} check={chat => api('/api/coins/join', { chat })} chest={tier => api('/api/coins/chest', { tier })} war={() => api('/api/coins/war')} onChanged={async () => { setProfile(await api<Profile>('/api/me')) }} onInvite={() => setTab('friends')} onShare={text => {
+        <Transfer send={body => api('/api/coins/send', body)}/>
+        <Airdrop friends={profile.referrals} chest={tier => api('/api/coins/chest', { tier })} war={() => api('/api/coins/war')} onChanged={async () => { setProfile(await api<Profile>('/api/me')) }} onInvite={() => setTab('friends')} onShare={text => {
           const url = profile.referralLink
           if (url) window.Telegram?.WebApp?.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`)
           else setTab('friends')
         }}/>
-        <section className="admin-panel token-plan">
-          <div className="admin-heading"><div><h2>{t('Token taqsimoti — boshlang‘ich reja')}</h2></div><span className="admin-lock">{TOKEN_TOTAL.toLocaleString('en-US')} XKM</span></div>
-          <p className="small-note">{t('Belgilangan umumiy miqdor')}</p>
+        <details className="fold"><summary>{t('Token taqsimoti — boshlang‘ich reja')}</summary><section className="admin-panel token-plan">
+          <div className="admin-row"><span>{t('Belgilangan umumiy miqdor')}</span><b>{TOKEN_TOTAL.toLocaleString('en-US')} XKM</b></div>
           {TOKEN_PLAN.map(([name, amount]) => { const pct = Math.round(amount / TOKEN_TOTAL * 100); return <div key={name}>
             <div className="admin-row"><span>{t(name)}<small>{pct}%</small></span><b>{amount.toLocaleString('en-US')}</b></div>
             <progress aria-label={t(name)} value={pct} max={100}/>
           </div> })}
           <p className="small-note">{t('Bu boshlang‘ich reja: token hali chiqarilmagan, taqsimot tasdiqlanmagan va o‘zgarishi mumkin. Bu mukofot, daromad yoki miqdor kafolati emas.')}</p>
-        </section>
-        <div className="tg-list">{([['dao',Vote,'DAO']] as const).map(([id, Icon, label]) => <button type="button" key={id} onClick={() => setTab(id)}><Icon size={20}/><b>{t(label)}</b><ChevronRight size={18}/></button>)}</div>
-        <div className="notice"><span>{t('Animatsiya')}</span><div className="chips">{([['full','To‘liq'],['low','Kam'],['off','O‘chiq']] as const).map(([id, label]) => <button type="button" key={id} className={motion === id ? 'chip active' : 'chip'} aria-pressed={motion === id} onClick={() => { setMotion(id); write('golden-egg-motion', id) }}>{t(label)}</button>)}</div></div>
+        </section></details>
         <label className="notice"><input type="checkbox" checked={haptic} onChange={e => { setHaptic(e.target.checked); write('golden-egg-haptic', e.target.checked ? '1' : '0') }}/> {t('TAP paytida vibratsiya')}</label>
         <label className="notice"><input type="checkbox" checked={profile.hidden} disabled={busy} onChange={togglePrivacy}/> {t('Meni reytingda ko‘rsatma')}</label>
         <div className="notice"><Crown size={17}/> {t('TON hamyoni va XKM Jetton keyingi bosqichda, kontrakt tekshirilgach qo‘shiladi.')}</div>
@@ -603,11 +571,10 @@ export default function App() {
       </Page>}
           </Boundary>
     </main>
-    <nav className="bottom-nav">{nav.map(n=>{const Icon=n.icon;return <button key={n.id} className={active===n.id?'active':''} aria-current={active===n.id?'page':undefined} onClick={()=>setTab(n.id)}><Icon size={20}/><span>{t(n.label)}</span></button>})}</nav>
-    {reveal && <GoldenReveal reward={reveal.reward} reduced={motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches} onClose={() => setReveal(null)}/>}
+    <nav className="bottom-nav">{nav.map(n=>{const Icon=n.icon;return <button key={n.id} className={tab===n.id?'active':''} aria-current={tab===n.id?'page':undefined} onClick={()=>setTab(n.id)}><Icon size={20}/><span>{t(n.label)}</span></button>})}</nav>
+    {reveal && <GoldenReveal reward={reveal.reward} reduced={window.matchMedia('(prefers-reduced-motion: reduce)').matches} onClose={() => setReveal(null)}/>}
   </div>
 }
-const categoryName = (id: string) => ({ community: 'Hamjamiyat', product: 'Mahsulot', ecosystem: 'Ekotizim', treasury_policy: 'Treasury siyosati' } as Record<string, string>)[id] ?? id
 // V38 preview: decoration picked from the UTC date, so everyone sees the same sky.
 function Page({title,subtitle,children}:{title:string;subtitle:string;children:ReactNode}){return <section className="page"><h1>{title}</h1><p className="muted">{subtitle}</p><div className="page-content">{children}</div></section>}
 function Segments<T extends string>({ value, onPick, items }: { value: T; onPick: (next: T) => void; items: [T, string][] }) {

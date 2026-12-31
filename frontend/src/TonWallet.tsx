@@ -1,6 +1,6 @@
 // Connects a TON wallet only. Nothing is paid out or signed: the token is not released yet.
 import { useEffect, useState } from 'react'
-import { getLang } from './i18n'
+import { local } from './leagueText'
 
 const SRC = 'https://unpkg.com/@tonconnect/ui@2.4.4/dist/tonconnect-ui.min.js'
 const TXT = {
@@ -19,7 +19,7 @@ const load = () => ui ??= new Promise<any>((resolve, reject) => {
 }).catch(e => { ui = undefined; throw e })
 
 export function TonWallet() {
-  const lang = getLang() as string, T = TXT[lang === 'uz' || lang === 'ru' ? lang : 'en']
+  const T = local(TXT, 71)
   const [address, setAddress] = useState(''), [failed, setFailed] = useState(false)
   useEffect(() => {
     let stop: (() => void) | undefined, closed = false
@@ -33,7 +33,7 @@ export function TonWallet() {
   }
   return <div className="dk-wallet">
     {address && <b>{address.slice(0, 6)}…{address.slice(-6)}</b>}
-    <button type="button" className="dk-close" onClick={press}>{address ? T.off : T.connect}</button>
+    <button type="button" className="primary-btn" onClick={press}>{address ? T.off : T.connect}</button>
     {failed && <p role="status">{T.fail}</p>}
     <p>{T.note}</p>
   </div>

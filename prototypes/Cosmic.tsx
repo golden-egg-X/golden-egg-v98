@@ -1,7 +1,7 @@
 import { onTouch } from './touch'
 // V38 preview experiences: local only, no API, no GOLD/XP.
 import { useEffect, useState, type ReactNode } from 'react'
-import { t } from './i18n'
+import { t } from '../frontend/src/i18n'
 
 const MARKS = ['✦', '◓', '◆', '◍']
 const Note = ({ children }: { children: ReactNode }) => <p className="ge-feature-muted" aria-live="polite">{children}</p>

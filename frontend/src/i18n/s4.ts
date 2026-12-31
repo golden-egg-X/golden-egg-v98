@@ -43,7 +43,6 @@ Menyu|Menu|Меню|Menú|منو|القائمة|Menu|Menu|Menü|Menu
 Olam|World|Мир|Mundo|جهان|العالم|Dunia|Mundo|Dünya|Thế giới
 Kolleksiya|Collection|Коллекция|Colección|مجموعه|المجموعة|Koleksi|Coleção|Koleksiyon|Bộ sưu tập
 Taklif|Invite|Приглашения|Invitar|دعوت|دعوة|Undang|Convidar|Davet|Mời
-Tez kunda|Coming soon|Скоро|Próximamente|به‌زودی|قريبًا|Segera hadir|Em breve|Yakında|Sắp ra mắt
 Batafsil|Details|Подробнее|Detalles|جزئیات|التفاصيل|Detail|Detalhes|Ayrıntılar|Chi tiết
 Qo‘shimcha sarguzashtlar, maxsus rejimlar va kashfiyotlar.|Extra adventures, special modes and discoveries.|Дополнительные приключения, особые режимы и открытия.|Aventuras extra, modos especiales y descubrimientos.|ماجراهای بیشتر، حالت‌های ویژه و کشف‌ها.|مغامرات إضافية وأوضاع خاصة واكتشافات.|Petualangan tambahan, mode khusus, dan penemuan.|Aventuras extras, modos especiais e descobertas.|Ek maceralar, özel modlar ve keşifler.|Thêm phiêu lưu, chế độ đặc biệt và khám phá.
 Bugungi signal topildi · mukofotsiz kashfiyot|Today’s signal found · discovery without reward|Сегодняшний сигнал найден · находка без награды|Señal de hoy encontrada · descubrimiento sin recompensa|سیگنال امروز پیدا شد · کشف بدون پاداش|تم العثور على إشارة اليوم · اكتشاف بلا مكافأة|Sinyal hari ini ditemukan · penemuan tanpa hadiah|Sinal de hoje encontrado · descoberta sem recompensa|Bugünkü sinyal bulundu · ödülsüz keşif|Đã tìm thấy tín hiệu hôm nay · khám phá không thưởng
@@ -112,7 +111,7 @@ Qayta urinib ko‘ring.|Please try again.|Повторите попытку.|Int
 Faqat o‘yin ichidagi tanga o‘tkaziladi. Listing hali yo‘q, pul qiymati yo‘q.|In-game coins only. Not listed, no cash value.|Только внутриигровые монеты. Листинга нет, денежной стоимости нет.|Solo monedas del juego. Sin cotización ni valor en dinero.|فقط سکه درون بازی. لیست نشده و ارزش پولی ندارد.|عملات اللعبة فقط. غير مدرجة وبلا قيمة نقدية.|Hanya koin dalam game. Belum listing, tanpa nilai uang.|Só moedas do jogo. Sem listagem nem valor em dinheiro.|Yalnızca oyun içi jeton. Listelenmedi, para değeri yok.|Chỉ xu trong game. Chưa niêm yết, không có giá trị tiền.
 Limit yo‘q: butun balansni yuborish mumkin.|No limit: you can send your whole balance.|Без лимита: можно отправить весь баланс.|Sin límite: puedes enviar todo tu saldo.|بدون محدودیت: می‌توانید کل موجودی را بفرستید.|بلا حد: يمكنك إرسال رصيدك كله.|Tanpa batas: seluruh saldo bisa dikirim.|Sem limite: pode enviar todo o saldo.|Sınır yok: tüm bakiyeni gönderebilirsin.|Không giới hạn: có thể gửi toàn bộ số dư.
 Reyting va liga o‘zgaradi: yuborsangiz pasayasiz, olsangiz ko‘tarilasiz.|Rank and league change: sending lowers yours, receiving raises it.|Рейтинг и лига меняются: отправитель опускается, получатель поднимается.|Cambian ranking y liga: al enviar bajas, al recibir subes.|رتبه و لیگ تغییر می‌کند: ارسال پایین می‌آورد، دریافت بالا می‌برد.|يتغير الترتيب والدوري: الإرسال يخفضك والاستلام يرفعك.|Peringkat dan liga berubah: mengirim turun, menerima naik.|Ranking e liga mudam: enviar desce, receber sobe.|Sıra ve lig değişir: gönderirsen düşer, alırsan yükselirsin.|Hạng và giải thay đổi: gửi thì giảm, nhận thì tăng.
-Janglar va klan sandig‘ida o‘tkazmaning 50% i hisoblanadi.|Wars and the clan chest count 50% of a transfer.|В битвах и клановом сундуке учитывается 50% перевода.|Las guerras y el cofre del clan cuentan el 50% del envío.|در جنگ‌ها و صندوق قبیله ۵۰٪ انتقال حساب می‌شود.|تُحتسب 50% من التحويل في الحروب وصندوق العشيرة.|Perang dan peti klan menghitung 50% transfer.|Guerras e baú do clã contam 50% do envio.|Savaşlarda ve klan sandığında transferin %50’si sayılır.|Chiến tranh và rương bang tính 50% số chuyển.
+Yuborilgan tanga davlat va klan hissangizdan ayriladi.|Sent coins are subtracted from your country and clan share.|Отправленные монеты вычитаются из вашего вклада в страну и клан.|Las monedas enviadas se restan de tu aporte al país y al clan.|سکه‌های ارسالی از سهم شما در کشور و قبیله کم می‌شود.|تُخصم العملات المرسلة من حصتك في الدولة والعشيرة.|Koin yang dikirim mengurangi andilmu di negara dan klan.|As moedas enviadas saem da sua parte no país e no clã.|Gönderilen coinler ülke ve klan payınızdan düşülür.|Xu đã gửi bị trừ khỏi đóng góp quốc gia và bang của bạn.
 Kamida 2 kun tap qilgan bo‘lishingiz kerak.|You need at least 2 days of tapping.|Нужно минимум 2 дня тапов.|Necesitas al menos 2 días de toques.|حداقل ۲ روز ضربه لازم است.|تحتاج يومين من النقر على الأقل.|Perlu minimal 2 hari mengetuk.|São precisos ao menos 2 dias de toques.|En az 2 gün dokunmuş olmalısın.|Cần chạm ít nhất 2 ngày.
 Yuborilgan tanga qaytarilmaydi. Ismni tekshiring.|Transfers cannot be undone. Check the name.|Перевод нельзя отменить. Проверьте имя.|No se puede deshacer. Revisa el nombre.|انتقال برگشت‌پذیر نیست. نام را بررسی کنید.|لا يمكن التراجع. تأكد من الاسم.|Transfer tidak bisa dibatalkan. Periksa nama.|Não dá para desfazer. Confira o nome.|Geri alınamaz. Adı kontrol et.|Không thể hoàn tác. Kiểm tra tên.
 Tanga o‘tkazish|Send coins|Перевод монет|Enviar monedas|ارسال سکه|إرسال العملات|Kirim koin|Enviar moedas|Jeton gönder|Chuyển xu
@@ -125,5 +124,49 @@ Yuborish|Send|Отправить|Enviar|ارسال|إرسال|Kirim|Enviar|Gönd
 Tuxum poygasi|Egg Race|Гонки яиц|Carrera de huevos|مسابقه تخم‌ها|سباق البيض|Balap Telur|Corrida de Ovos|Yumurta Yarışı|Đua Trứng
 Klanlar arenasi|Clan Arena|Арена кланов|Arena de clanes|میدان قبیله‌ها|ساحة العشائر|Arena Klan|Arena dos Clãs|Klan Arenası|Đấu Trường Bang Hội
 ▶ O‘ynash|▶ Play|▶ Играть|▶ Jugar|▶ بازی|▶ العب|▶ Main|▶ Jogar|▶ Oyna|▶ Chơi
+Tarix|History|История|Historial|تاریخچه|السجل|Riwayat|Histórico|Geçmiş|Lịch sử
+Hozircha o‘tkazma yo‘q.|No transfers yet.|Переводов пока нет.|Aún no hay transferencias.|هنوز انتقالی نیست.|لا توجد تحويلات بعد.|Belum ada transfer.|Ainda não há transferências.|Henüz transfer yok.|Chưa có giao dịch chuyển nào.
+Obuna bo‘lish|Subscribe|Подписаться|Suscribirse|عضویت|اشترك|Berlangganan|Inscrever-se|Abone ol|Đăng ký
++{0} tanga|+{0} coins|+{0} монет|+{0} monedas|+{0} سکه|+{0} عملة|+{0} koin|+{0} moedas|+{0} jeton|+{0} xu
 Ustida ishlanmoqda|In progress|В разработке|En desarrollo|در دست ساخت|قيد التطوير|Sedang dikerjakan|Em desenvolvimento|Hazırlanıyor|Đang phát triển
+Ligalar|Leagues|Лиги|Ligas|لیگ‌ها|الدوريات|Liga|Ligas|Ligler|Giải đấu
+Davlatlar jangi|Country war|Война стран|Guerra de países|نبرد کشورها|حرب الدول|Perang negara|Guerra de países|Ülke savaşı|Đại chiến quốc gia
+Klan jangi|Clan war|Война кланов|Guerra de clanes|نبرد قبیله‌ها|حرب العشائر|Perang klan|Guerra de clãs|Klan savaşı|Đại chiến bang hội
+Jamoa|Team|Команда|Equipo|تیم|الفريق|Tim|Equipe|Ekip|Đội ngũ
+Kanalga obuna bo‘lish|Subscribe to the channel|Подписаться на канал|Suscríbete al canal|عضویت در کانال|اشترك في القناة|Berlangganan kanal|Inscreva-se no canal|Kanala abone ol|Đăng ký kênh
+Guruhga obuna bo‘lish|Join the group|Вступить в группу|Únete al grupo|عضویت در گروه|انضم إلى المجموعة|Gabung ke grup|Entre no grupo|Gruba katıl|Tham gia nhóm
+Birinchi tuxumni ochish|Open your first egg|Открыть первое яйцо|Abre tu primer huevo|باز کردن اولین تخم|افتح أول بيضة|Buka telur pertama|Abra seu primeiro ovo|İlk yumurtanı aç|Mở quả trứng đầu tiên
+5 ta do‘st taklif qilish|Invite 5 friends|Пригласить 5 друзей|Invita a 5 amigos|دعوت ۵ دوست|ادعُ 5 أصدقاء|Undang 5 teman|Convide 5 amigos|5 arkadaş davet et|Mời 5 bạn bè
+10 ta do‘st taklif qilish|Invite 10 friends|Пригласить 10 друзей|Invita a 10 amigos|دعوت ۱۰ دوست|ادعُ 10 أصدقاء|Undang 10 teman|Convide 10 amigos|10 arkadaş davet et|Mời 10 bạn bè
+Davlatga qo‘shilish|Join a country|Вступить в страну|Únete a un país|پیوستن به کشور|انضم إلى دولة|Gabung negara|Entre em um país|Bir ülkeye katıl|Tham gia quốc gia
+Klanga qo‘shilish|Join a clan|Вступить в клан|Únete a un clan|پیوستن به قبیله|انضم إلى عشيرة|Gabung klan|Entre em um clã|Bir klana katıl|Tham gia bang hội
+Platina|Platinum|Платина|Platino|پلاتین|بلاتين|Platinum|Platina|Platin|Bạch kim
+Olmos|Diamond|Алмаз|Diamante|الماس|ماس|Berlian|Diamante|Elmas|Kim cương
+Qora ajdar|Black dragon|Чёрный дракон|Dragón negro|اژدهای سیاه|التنين الأسود|Naga hitam|Dragão negro|Kara ejderha|Rồng đen
+Urug‘ tuxum|Seed egg|Яйцо-зародыш|Huevo semilla|تخم بذر|بيضة البذرة|Telur benih|Ovo semente|Tohum yumurta|Trứng mầm
+Yoriq tuxum|Cracked egg|Треснувшее яйцо|Huevo agrietado|تخم ترک‌خورده|بيضة متشققة|Telur retak|Ovo rachado|Çatlak yumurta|Trứng nứt
+Olov yadrosi|Fire core|Огненное ядро|Núcleo de fuego|هسته آتش|نواة النار|Inti api|Núcleo de fogo|Ateş çekirdeği|Lõi lửa
+Tumanlik tuxumi|Nebula egg|Яйцо туманности|Huevo nebulosa|تخم سحابی|بيضة السديم|Telur nebula|Ovo nebulosa|Bulutsu yumurtası|Trứng tinh vân
+Galaktika ajdari|Galaxy dragon|Галактический дракон|Dragón galáctico|اژدهای کهکشان|تنين المجرة|Naga galaksi|Dragão galáctico|Galaksi ejderhası|Rồng thiên hà
+soat|hour|час|hora|ساعت|ساعة|jam|hora|saat|giờ
+Energiya|Energy|Энергия|Energía|انرژی|الطاقة|Energi|Energia|Enerji|Năng lượng
+Kuchaytirish|Boost|Усилить|Mejorar|تقویت|تعزيز|Tingkatkan|Melhorar|Güçlendir|Nâng cấp
+Kunlik bonus|Daily bonus|Бонус дня|Bono diario|جایزه روزانه|المكافأة اليومية|Bonus harian|Bônus diário|Günlük bonus|Thưởng hằng ngày
+Seriya|Streak|Серия|Racha|زنجیره|سلسلة|Beruntun|Sequência|Seri|Chuỗi ngày
+Oynani yopish|Close|Закрыть|Cerrar|بستن|إغلاق|Tutup|Fechar|Kapat|Đóng
+Tap kuchi|Tap power|Сила тапа|Poder de toque|قدرت ضربه|قوة النقرة|Kekuatan tap|Força do toque|Dokunma gücü|Sức mạnh chạm
+Energiya hajmi|Energy tank|Запас энергии|Tanque de energía|مخزن انرژی|خزان الطاقة|Tangki energi|Tanque de energia|Enerji deposu|Bình năng lượng
+Inkubator|Incubator|Инкубатор|Incubadora|دستگاه جوجه‌کشی|الحاضنة|Inkubator|Incubadora|Kuluçka makinesi|Máy ấp
+Qora kon|Dark mine|Тёмная шахта|Mina oscura|معدن تاریک|المنجم المظلم|Tambang gelap|Mina sombria|Karanlık maden|Mỏ bóng tối
+Obsidian koni|Obsidian mine|Обсидиановая шахта|Mina de obsidiana|معدن ابسیدین|منجم السبج|Tambang obsidian|Mina de obsidiana|Obsidyen madeni|Mỏ hắc diện thạch
+Ajdar o‘chog‘i|Dragon forge|Кузня дракона|Forja del dragón|کوره اژدها|كور التنين|Tempaan naga|Forja do dragão|Ejderha ocağı|Lò rèn rồng
+Soya xazinasi|Shadow vault|Теневое хранилище|Bóveda sombría|خزانه سایه|خزينة الظل|Brankas bayangan|Cofre das sombras|Gölge kasası|Kho báu bóng đêm
+Qora olov|Dark fire|Тёмный огонь|Fuego oscuro|آتش سیاه|النار المظلمة|Api gelap|Fogo sombrio|Kara ateş|Lửa bóng tối
+Qora quti|Black chest|Чёрный сундук|Cofre negro|صندوق سیاه|الصندوق الأسود|Peti hitam|Baú negro|Kara sandık|Rương đen
+Kuchaytirish tayyor|Upgrade ready|Улучшение доступно|Mejora lista|ارتقا آماده است|الترقية جاهزة|Peningkatan siap|Melhoria pronta|Yükseltme hazır|Có thể nâng cấp
+{0} qoldi|{0} to go|{0} осталось|faltan {0}|{0} باقی مانده|باقي {0}|kurang {0}|faltam {0}|{0} kaldı|còn {0}
+Hali saqlanmadi|Not saved yet|Пока не сохранено|Aún sin guardar|هنوز ذخیره نشده|لم يُحفظ بعد|Belum tersimpan|Ainda não salvo|Henüz kaydedilmedi|Chưa lưu
+Bajarilmadi, qayta bosing|Failed, tap again|Не вышло, нажмите ещё раз|Falló, toca otra vez|انجام نشد، دوباره بزنید|فشل، اضغط مرة أخرى|Gagal, ketuk lagi|Falhou, toque de novo|Olmadı, tekrar dokun|Không được, hãy chạm lại
+Energiya tugadi|Out of energy|Энергия закончилась|Sin energía|انرژی تمام شد|نفدت الطاقة|Energi habis|Sem energia|Enerji bitti|Hết năng lượng
+Siz yo‘qligingizda yig‘ildi|Earned while away|Накоплено без вас|Ganado en tu ausencia|در نبود شما جمع شد|ما جمعته أثناء غيابك|Terkumpul saat kamu pergi|Ganho enquanto você esteve fora|Yokken biriken|Tích lũy khi bạn vắng mặt
 `

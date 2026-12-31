@@ -1,7 +1,7 @@
 // V44: upgrade cards with passive income and a 15 s catch game. Currency is local "star dust", not GOLD.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Confetti, overlay } from './Overlay'
-import { t } from './i18n'
+import { Confetti, overlay } from '../frontend/src/Overlay'
+import { t } from '../frontend/src/i18n'
 
 const UPGRADES = [
   { id: 'pick', icon: '◍', name: 'Sehrli cho‘kich', cost: 50, rate: 40 },

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Egg, Swords } from 'lucide-react'
 import { getLang, t, tx } from './i18n'
 import { leagueName } from './Leagues'
-import { EVOLUTIONS, stageOf, CHEST, FIRES, COSTS, buy, fresh, rates, settle, tapOnce, RANKS, LEAGUES, type Up, type Wallet } from './economy'
+import { EVOLUTIONS, stageOf, CHEST, FIRES, COSTS, CARDS, buy, fresh, rates, settle, tapOnce, RANKS, LEAGUES, type Up, type Wallet } from './economy'
 
 type EggChoice = { id: string; title: string; need: string; unlocked: boolean }
 type Props = {
@@ -18,16 +18,8 @@ type Props = {
   onEcho: () => Promise<boolean>
 }
 const SESSION = 600_000
-const CARD: Record<string, Record<string, string>> = {
-  uz: { obsidian: 'Obsidian koni', forge: 'Ajdar o‘chog‘i', vault: 'Soya xazinasi', dragon: 'Qora ajdar', ready: 'Airdrop tayyorligi' },
-  ru: { obsidian: 'Обсидиановая шахта', forge: 'Кузня дракона', vault: 'Теневое хранилище', dragon: 'Чёрный дракон', ready: 'Готовность к airdrop' },
-  en: { obsidian: 'Obsidian mine', forge: 'Dragon forge', vault: 'Shadow vault', dragon: 'Black dragon', ready: 'Airdrop readiness' },
-}
-const TEXT = {
-  uz: { level: 'Daraja', hour: 'soat', energy: 'Energiya', boost: 'Kuchaytirish', daily: 'Kunlik bonus', streak: 'Seriya', close: 'Yopish', tap: 'Tap kuchi', tank: 'Energiya hajmi', nest: 'Inkubator', mine: 'Qora kon', coins: 'Jami tanga', invite: 'Do‘st taklif qilish', days: 'Faol kunlar', friends: 'Taklif qilingan do‘stlar', note: 'Shartlar dastlabki. Token narxi yoki miqdori va’da qilinmaydi.' },
-  ru: { level: 'Уровень', hour: 'час', energy: 'Энергия', boost: 'Усилить', daily: 'Бонус дня', streak: 'Серия', close: 'Закрыть', tap: 'Сила тапа', tank: 'Запас энергии', nest: 'Инкубатор', mine: 'Тёмная шахта', coins: 'Всего монет', invite: 'Пригласить друга', days: 'Активные дни', friends: 'Приглашённые друзья', note: 'Условия предварительные. Цена и количество токенов не обещаются.' },
-  en: { level: 'Level', hour: 'hour', energy: 'Energy', boost: 'Boost', daily: 'Daily bonus', streak: 'Streak', close: 'Close', tap: 'Tap power', tank: 'Energy tank', nest: 'Incubator', mine: 'Dark mine', coins: 'Total coins', invite: 'Invite a friend', days: 'Active days', friends: 'Invited friends', note: 'Terms are preliminary. No token price or amount is promised.' },
-}
+const NF = new Intl.NumberFormat('en-US')
+const WEAK = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3
 const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key: string, value: number | string) => { try { localStorage.setItem(key, String(value)) } catch { /* memory only */ } }
 
@@ -46,6 +38,16 @@ let greeted = false // "earned while away" is shown once per app start
 const lastKey = () => `${walletKey()}-last`
 // Write to the page only when the text really changed.
 const put = (el: Element | null, text: string) => { if (el && el.textContent !== text) el.textContent = text }
+
+// While a finger is tapping, the looping glows pause, so the tap feedback gets the whole frame budget.
+// They resume 450 ms after the last tap. Only class toggles here: no React state, no re-render.
+let quietTimer = 0
+const markTapping = () => {
+  const root = document.documentElement
+  if (!root.classList.contains('tapping')) root.classList.add('tapping')
+  window.clearTimeout(quietTimer)
+  quietTimer = window.setTimeout(() => root.classList.remove('tapping'), 450)
+}
 
 export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOpen, coins, onRank, onWar, echo, onEcho }: Props) {
   const count = useRef(Number(read(`golden-egg-tap-count-${day}`)) || 0)
@@ -70,15 +72,13 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
   const [echoOpen, setEchoOpen] = useState(false)
   // Echo Hunt: a quick signal from the Home screen. Opens the lore sheet once today's signal is known.
   const openEcho = async () => { if (await onEcho()) setEchoOpen(true) }
-  const lang = getLang() as string, L = TEXT[lang === 'uz' || lang === 'ru' ? lang : 'en']
-  const fmt = (n: number) => Math.floor(n).toLocaleString('en-US')
-  const N = lang === 'uz' ? { fire: 'Qora olov', chest: 'Qora quti' } : lang === 'ru' ? { fire: 'Тёмный огонь', chest: 'Чёрный сундук' } : { fire: 'Dark fire', chest: 'Black chest' }
-  const X = lang === 'uz' ? { ice: 'Muz tuxum', violet: 'Soya tuxum', blood: 'Qon tuxum', share: 'Natijani ulashish', coins: 'tanga', war: 'Haftalik klanlar jangi', empty: 'Bu hafta hali natija yo‘q.' }
-    : lang === 'ru' ? { ice: 'Ледяное яйцо', violet: 'Теневое яйцо', blood: 'Кровавое яйцо', share: 'Поделиться', coins: 'монет', war: 'Война кланов за неделю', empty: 'На этой неделе пока нет результатов.' }
-    : { ice: 'Ice egg', violet: 'Shadow egg', blood: 'Blood egg', share: 'Share result', coins: 'coins', war: 'Weekly clan war', empty: 'No results yet this week.' }
+  const lang = getLang() as string
+  const L = { level: t('Daraja'), hour: t('soat'), energy: t('Energiya'), boost: t('Kuchaytirish'), daily: t('Kunlik bonus'), streak: t('Seriya'), close: t('Oynani yopish') }
+  const fmt = (n: number) => NF.format(Math.floor(n))
+  const N = { fire: t('Qora olov'), chest: t('Qora quti') }
   const goalEl = useRef<HTMLButtonElement>(null), rings = useRef<HTMLSpanElement>(null), ring = useRef(0), buzz = useRef(0), sparks = useRef<HTMLSpanElement>(null), spark = useRef(0)
-  const upName = (id: Up) => (L as Record<string, string>)[id] ?? CARD[lang === 'uz' || lang === 'ru' ? lang : 'en'][id]
-  const G = lang === 'uz' ? { hour: 'soatiga', ready: 'Kuchaytirish tayyor', left: 'qoldi' } : lang === 'ru' ? { hour: 'в час', ready: 'Улучшение доступно', left: 'осталось' } : { hour: 'per hour', ready: 'Upgrade ready', left: 'to go' }
+  const UPGRADES: Record<Up, string> = { tap: 'Tap kuchi', tank: 'Energiya hajmi', nest: 'Inkubator', mine: 'Qora kon', obsidian: 'Obsidian koni', forge: 'Ajdar o‘chog‘i', vault: 'Soya xazinasi', dragon: 'Qora ajdar' }
+  const upName = (id: Up) => t(UPGRADES[id])
   // Paint numbers straight into the DOM: no React render per tap.
   const show = () => {
     const w = wallet.current, r = rates(w)
@@ -93,9 +93,9 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     if (g) {
       const [id, cost] = (Object.keys(COSTS) as Up[]).map(k => [k, COSTS[k](w.up[k] ?? 0)] as const).reduce((a, b) => b[1] < a[1] ? b : a)
       const done = w.coins >= cost
-      g.dataset.ready = done ? '1' : '0'
+      if (g.dataset.ready !== (done ? '1' : '0')) g.dataset.ready = done ? '1' : '0'
       g.style.setProperty('--p', String(Math.min(1, w.coins / cost)))
-      put(g, `${done ? G.ready : upName(id)}: ${done ? upName(id) : `${fmt(cost - w.coins)} ${G.left}`}`)
+      put(g, done ? `${t('Kuchaytirish tayyor')}: ${upName(id)}` : `${upName(id)}: ${t('{0} qoldi', fmt(cost - w.coins))}`)
     }
     // Celebrate only a real rank-up, not the first server answer.
     if (ready.current) {
@@ -107,13 +107,17 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     }
     put(lvl.current, leagueName(i))
     if (evoEl.current) {
-      const k = lang === 'uz' ? 0 : lang === 'ru' ? 1 : 2, s = stageOf(w.total), goal = EVOLUTIONS[s + 1]
-      put(evoEl.current, goal ? `${EVOLUTIONS[s].name[k]} › ${goal.name[k]}: ${fmt(goal.need - w.total)}` : EVOLUTIONS[s].name[k])
+      const s = stageOf(w.total), goal = EVOLUTIONS[s + 1]
+      put(evoEl.current, goal ? `${t(EVOLUTIONS[s].name[0])} › ${t(goal.name[0])}: ${fmt(goal.need - w.total)}` : t(EVOLUTIONS[s].name[0]))
     }
   }
   // Timers and the pagehide handler are set up once; they must call the latest show() (current language).
   const showRef = useRef(show)
   showRef.current = show
+  // Several fingers can tap within one frame: the numbers are painted once per frame, not once per tap.
+  const frame = useRef(0), sparkAt = useRef(0)
+  const queueShow = () => { if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; showRef.current() }) }
+  const sheetOpen = useRef(false), warned = useRef(0)
   const flush = async (action?: string) => {
     if (busyNet.current) {
       // The same purchase tapped twice while waiting must not be bought twice.
@@ -139,6 +143,9 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
       pending.current = Math.max(0, pending.current - (typeof got === 'number' ? got : sent))
       write(pendingKey(), pending.current)
       try { localStorage.removeItem(batchKey()) } catch { /* memory only */ }
+      // The server already counted up to "now". Use the phone's clock from here on: a phone that runs
+      // fast would otherwise invent energy and coins that the server then rejects.
+      w.at = Date.now()
       // First answer after the app starts: what was earned while it was closed (before adding new taps).
       if (!greeted) {
         greeted = true
@@ -156,11 +163,11 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
       // Taps are kept and sent again. A button action is not repeated, so tell the player.
       // After several failures say so, instead of letting the player think it is saved.
       if (++fails.current >= 3 && !action && upEl.current) {
-        upEl.current.textContent = lang === 'uz' ? 'Hali saqlanmadi' : lang === 'ru' ? 'Пока не сохранено' : 'Not saved yet'
+        upEl.current.textContent = t('Hali saqlanmadi')
         upEl.current.animate?.([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 2000)
       }
       if (action && upEl.current) {
-        upEl.current.textContent = lang === 'uz' ? 'Bajarilmadi, qayta bosing' : lang === 'ru' ? 'Не вышло, нажмите ещё раз' : 'Failed, tap again'
+        upEl.current.textContent = t('Bajarilmadi, qayta bosing')
         upEl.current.animate?.([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 2000)
       }
     } finally {
@@ -187,6 +194,8 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     }
     const tick = () => {
       box.current = null; settle(wallet.current); showRef.current(); persist()
+      // Upgrade buttons unlock while the sheet is open, not only after the next server answer.
+      if (sheetOpen.current) redraw(n => n + 1)
       beat++
       // Taps waiting: send every 4 s. Nothing to send: a 15 s heartbeat only (fewer server writes, fewer re-renders).
       // While the server fails, wait 2, 4, 8 ... 30 s, so a large audience does not hammer it every second.
@@ -196,12 +205,13 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     const hide = () => { persist(); if (ready.current) write(lastKey(), wallet.current.coins); void flush() }
     const onVisibility = () => { if (document.visibilityState === 'hidden') hide() }
     tick()
-    const id = window.setInterval(tick, 1000)
+    // Hidden page: nothing to paint and hide() already saved everything, so the timer stays idle.
+    const id = window.setInterval(() => { if (!document.hidden) tick() }, 1000)
     window.addEventListener('pagehide', hide)
     const online = () => { fails.current = 0; void flush() }
     window.addEventListener('online', online)
     document.addEventListener('visibilitychange', onVisibility)
-    return () => { window.clearInterval(id); window.removeEventListener('pagehide', hide); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', onVisibility); window.clearTimeout(calm.current); gone.current = true; hide() }
+    return () => { window.clearInterval(id); window.removeEventListener('pagehide', hide); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', onVisibility); window.clearTimeout(calm.current); cancelAnimationFrame(frame.current); frame.current = 0; gone.current = true; hide() }
   }, [])
 
   useEffect(() => {
@@ -214,19 +224,36 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
 
   const tap = (x?: number, y?: number) => {
     const at = Date.now(), w = wallet.current
-    if (!ready.current) return
+    if (!ready.current) {
+      // The first server answer has not arrived yet: say so, instead of looking frozen.
+      if (upEl.current && at - warned.current > 2000) {
+        warned.current = at
+        upEl.current.textContent = t('Yuklanmoqda...')
+        upEl.current.animate?.([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], 1400)
+      }
+      return
+    }
+    markTapping()
     // Measure before writing to the page (and only once a second): avoids a forced layout on every tap.
     if (x !== undefined && !box.current) box.current = plus.current?.parentElement?.getBoundingClientRect() ?? null
     settle(w)
     const gain = tapOnce(w)
-    if (!gain) return
+    if (!gain) {
+      // Say why nothing happens, otherwise an empty battery looks like a frozen app.
+      if (upEl.current && at - warned.current > 2000) {
+        warned.current = at
+        upEl.current.textContent = t('Energiya tugadi')
+        upEl.current.animate?.([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], 1400)
+      }
+      return
+    }
     pending.current += 1
     if (w.taps % CHEST === 0 && upEl.current) {
       upEl.current.textContent = `${N.chest} +${fmt(gain)}`
       upEl.current.animate?.([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)', offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], 1600)
     }
     if (plus.current) plus.current.textContent = `+${gain}`
-    show()
+    queueShow()
     // The server-backed daily tap count keeps its own session limit.
     if (at < session.current) {
       count.current += 1; dirty.current = true
@@ -238,7 +265,8 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     if (el) {
       el.textContent = c.now >= 10 ? `COMBO ${c.now}` : ''
       const b = el.parentElement!
-      b.dataset.heat = c.now >= 50 ? '2' : c.now >= 20 ? '1' : '0'
+      const heat = c.now >= 50 ? '2' : c.now >= 20 ? '1' : '0'
+      if (b.dataset.heat !== heat) b.dataset.heat = heat
       window.clearTimeout(calm.current)
       calm.current = window.setTimeout(() => { el.textContent = ''; b.dataset.heat = '0' }, 900)
     }
@@ -262,7 +290,7 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
     }
     // Sparks fly from the finger: a fixed pool, transform and opacity only.
     const fx = sparks.current
-    if (fx && rect && x !== undefined && y !== undefined) for (let i = 0; i < 3; i++) {
+    if (!WEAK && at - sparkAt.current > 60 && fx && rect && x !== undefined && y !== undefined && (sparkAt.current = at)) for (let i = 0; i < 3; i++) {
       const el = fx.children[spark.current++ % fx.children.length] as HTMLElement
       const angle = Math.random() * 6.283, far = 45 + Math.random() * 75
       el.style.left = `${x - rect.left}px`; el.style.top = `${y - rect.top}px`
@@ -275,19 +303,20 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
       try { if (h) h.impactOccurred('light'); else navigator.vibrate?.(8) } catch { /* unsupported */ }
     }
   }
+  sheetOpen.current = sheet
   // pointerdown fires for every finger the moment it touches; click would wait for the lift.
   const down = (e: PointerEvent) => tap(e.clientX, e.clientY)
 
   const w = wallet.current, r = rates(w), claimed = w.day === day
   const league = LEAGUES[Math.max(0, RANKS.filter(x => w.total >= x).length - 1)]
   const fires = FIRES - (w.fireDay === day ? w.fireUsed || 0 : 0)
-  return <section className="egg-home dk">
+  return <section className={opened ? 'egg-home dk' : 'egg-home dk hatching'}>
     <div className="dk-top"><button type="button" className="dk-league" onClick={onRank}><span ref={lvl} /> &rsaquo;</button><button type="button" className="echo-signal dk-echo" aria-label={t('Sirli signal previewini ochish')} onClick={openEcho}>{echoOpen ? '✦' : '⌁'}</button><span>+{fmt(r.hour)} / {L.hour}</span></div>
     <strong className="dk-coins" ref={coinsEl}>{fmt(w.coins)}</strong>
     <div ref={upEl} className="dk-up" aria-live="polite" />
     <div className="dk-rank"><i ref={bar} /></div>
     <button type="button" className="dk-evo" ref={evoEl} onClick={onRank} />
-    <button type="button" className="war-btn" onClick={onWar}><Swords size={15} aria-hidden="true"/> {lang === 'uz' ? 'Davlatlar jangi' : lang === 'ru' ? 'Война стран' : 'Country war'} &rsaquo;</button>
+    <button type="button" className="war-btn" onClick={onWar}><Swords size={15} aria-hidden="true"/> {t('Davlatlar jangi')} &rsaquo;</button>
     <button type="button" className="dk-egg" aria-label={t('Oltin tuxumni tap qilish')}
       onPointerDown={down} onClick={e => { if (e.detail === 0) tap() }} onContextMenu={e => e.preventDefault()}>
       <span ref={egg}><EggArt tier={LEAGUES.indexOf(league)} /></span>
@@ -296,7 +325,7 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
       <span ref={sparks} className="ob-sparks" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</span>
       <span ref={plus} className="egg-plus" aria-hidden="true">+1</span>
     </button>
-    {away > 0 && <button type="button" className="dk-away" onClick={() => setAway(0)}><span>{lang === 'uz' ? 'Siz yo‘qligingizda yig‘ildi' : lang === 'ru' ? 'Накоплено без вас' : 'Earned while away'}</span><b>+{fmt(away)}</b></button>}
+    {away > 0 && <button type="button" className="dk-away" onClick={() => setAway(0)}><span>{t('Siz yo‘qligingizda yig‘ildi')}</span><b>+{fmt(away)}</b></button>}
     <div className="dk-energy"><span>{L.energy} <b ref={fireEl} /></span><b ref={energyEl}>{fmt(w.energy)} / {r.max}</b></div>
     <button type="button" className="ob-goal" ref={goalEl} onClick={() => setSheet(true)} />
     <div className="dk-row">
@@ -312,7 +341,7 @@ export function TapHome({ day, opened, busy, haptic, eggs, eggType, onType, onOp
       <button type="button" disabled={!fires || !!w.fire || waiting('fire')} onClick={() => { void flush('fire'); setSheet(false) }}><b>{N.fire}<small>x5, 100 tap</small></b><em>{fires} / {FIRES}</em></button>
       <div className="dk-energy"><span>{N.chest}</span><b ref={chestEl}>{w.taps % CHEST} / {CHEST}</b></div>
       {(Object.keys(COSTS) as Up[]).map(id => <button type="button" key={id} disabled={w.coins < COSTS[id](w.up[id] ?? 0) || waiting(id)} onClick={() => { void flush(id) }}>
-        <b>{(L as Record<string, string>)[id] ?? CARD[lang === 'uz' || lang === 'ru' ? lang : 'en'][id]}<small>{L.level} {(w.up[id] ?? 0) + 1}</small></b><em>{fmt(COSTS[id](w.up[id] ?? 0))}</em>
+        <b>{upName(id)}<small>{L.level} {(w.up[id] ?? 0) + 1}</small>{id in CARDS && <small>+{fmt(CARDS[id as keyof typeof CARDS] * (w.up[id] ?? 0))} → +{fmt(CARDS[id as keyof typeof CARDS] * ((w.up[id] ?? 0) + 1))} / {L.hour}</small>}</b><em>{fmt(COSTS[id](w.up[id] ?? 0))}</em>
       </button>)}
     </div>}
     {!opened && <div className="egg-actions">

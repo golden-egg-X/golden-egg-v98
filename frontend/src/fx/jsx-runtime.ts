@@ -4,8 +4,9 @@ const TEXT_ONLY = new Set(['option', 'title', 'textarea'])
 const fix = (type: any, props: any) => {
   if (typeof type !== 'string' || props.children == null) return props
   if (TEXT_ONLY.has(type)) return props
-  const c = props.children
-  return { ...props, children: Array.isArray(c) ? c.map(paint) : paint(c) }
+  // Nothing to replace: pass the same props on, without copying them.
+  const c = paint(props.children)
+  return c === props.children ? props : { ...props, children: c }
 }
 export const Fragment = R.Fragment
 export const jsx = (t: any, p: any, k?: any) => R.jsx(t, fix(t, p), k)

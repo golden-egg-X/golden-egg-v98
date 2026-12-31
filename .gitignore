@@ -8,3 +8,7 @@ __pycache__/
 .dev.vars
 .wrangler/
 .DS_Store
+node_modules
+frontend/dist
+.wrangler
+*.tsbuildinfo

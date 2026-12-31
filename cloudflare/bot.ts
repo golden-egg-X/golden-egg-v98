@@ -105,7 +105,7 @@ export async function botWebhook(request: Request, env: BotEnv): Promise<Respons
   const code = String(message.from?.language_code ?? '').slice(0, 2).toLowerCase();
   const p = PACK[code === 'uz' || code === 'ru' ? code : 'en'];
   // A keyboard button sends its label; a command sends /name.
-  const byLabel = Object.values(PACK).flatMap(x => x.keys.map((label, i) => [label, CMDS[i]] as const)).find(([label]) => label === message.text?.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))?.[1];
+  const byLabel = Object.values(PACK).flatMap(x => x.keys.map((label, i) => [label, CMDS[i]] as const)).find(([label]) => label === String(message.text ?? '').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))?.[1];
   // Commands are case-insensitive and a few familiar names work too.
   const typed = match?.[1]?.toLowerCase();
   const alias: Record<string, Cmd> = { ref: 'invite', referral: 'invite', balance: 'profile', egg: 'daily', leaderboard: 'top' };

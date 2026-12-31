@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { t } from './i18n'
+import { getLang, t } from './i18n'
 
 type Info = { me: number; coins: number; days: number; log: { n: number; id: number; name: string; at: number }[] }
-const fmt = (n: number) => n.toLocaleString('en-US')
+const fmt = (n: number) => (Number(n) || 0).toLocaleString('en-US')
+const when = (at: number) => new Date(at).toLocaleString(getLang() === 'uz' ? 'ru-RU' : getLang(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const errors = (e: string) => ({
   id: t('Bunday ID topilmadi.'),
   new: t('O‘tkazish 2 kun o‘ynagandan keyin ochiladi.'),
@@ -40,12 +41,11 @@ export default function Transfer({ send }: { send: (body: object) => Promise<any
     t('Faqat o‘yin ichidagi tanga o‘tkaziladi. Listing hali yo‘q, pul qiymati yo‘q.'),
     t('Limit yo‘q: butun balansni yuborish mumkin.'),
     t('Reyting va liga o‘zgaradi: yuborsangiz pasayasiz, olsangiz ko‘tarilasiz.'),
-    t('Janglar va klan sandig‘ida o‘tkazmaning 50% i hisoblanadi.'),
+    t('Yuborilgan tanga davlat va klan hissangizdan ayriladi.'),
     t('Kamida 2 kun tap qilgan bo‘lishingiz kerak.'),
     t('Yuborilgan tanga qaytarilmaydi. Ismni tekshiring.'),
   ]
-  return <section className="ge-feature-card" style={{ display: 'grid', gap: 10 }}>
-    <h2>{t('Tanga o‘tkazish')}</h2>
+  return <details className="fold"><summary>{t('Tanga o‘tkazish')}</summary><section className="ge-feature-card" style={{ display: 'grid', gap: 10 }}>
     {info && <p className="ge-feature-muted">{t('Sizning ID')}: <b style={{ userSelect: 'all' }}>{info.me}</b> · {t('Balans')}: {fmt(info.coins)}</p>}
     <ul className="ge-feature-muted" style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>{RULES.map(r => <li key={r}>{r}</li>)}</ul>
     <input disabled={busy} style={field} inputMode="numeric" value={to} placeholder={t('Qabul qiluvchi ID')} onChange={e => { setTo(e.target.value.replace(/\D/g, '')); setWho(null); setNote('') }} />
@@ -60,6 +60,15 @@ export default function Transfer({ send }: { send: (body: object) => Promise<any
         </button>
       </>}
     {(why || note) && <p role="alert" style={{ margin: 0, color: !why && note.startsWith('✅') ? '#3DDC97' : '#FF4B5C' }}>{why || note}</p>}
-    {info?.log.map(x => <div key={x.at} className="admin-row"><span>{x.name}<small> · ID {x.id}</small></span><b>{x.n > 0 ? '+' : ''}{fmt(x.n)}</b></div>)}
-  </section>
+    {info && <details className="fold"><summary>{t('Tarix')}<span className="admin-lock">{info.log.length}</span></summary>
+      <section>
+        {!info.log.length && <p className="ge-feature-muted">{t('Hozircha o‘tkazma yo‘q.')}</p>}
+        {info.log.map((x, i) => <div key={`${x.at}-${i}`} className={x.n > 0 ? 'tx-row in' : 'tx-row'}>
+          <em aria-hidden="true">{x.n > 0 ? '↓' : '↑'}</em>
+          <span><b>{x.name}</b><small>ID {x.id} · {when(x.at)}</small></span>
+          <strong>{x.n > 0 ? '+' : ''}{fmt(x.n)}</strong>
+        </div>)}
+      </section>
+    </details>}
+  </section></details>
 }

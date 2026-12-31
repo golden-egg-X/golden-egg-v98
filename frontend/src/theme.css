@@ -1,4 +1,4 @@
-/* V124 palitra: qora 80%, qizil 10%, ko'k 10%. Asosiy tugmalarda qizil-qora chaqmoq. */
+/* V124 palitra: qora 80%, qizil 10%, ko'k 10%. Tugmalarda cheksiz animatsiya yo'q: u kuchsiz telefonni qotirardi. */
 :root{
   --th-black:#07070a;
   --th-black-2:#0d0d12;
@@ -15,12 +15,15 @@ body{background-image:radial-gradient(ellipse at 50% -10%,#e0283a14 0,transparen
 
 .egg-home.dk{background:radial-gradient(circle at 50% 46%,#1a0a0d 0,var(--th-black) 55%,#040406 100%)!important;color:var(--th-text)!important}
 .dk-top,.dk-energy{color:var(--th-muted)!important}
-.dk-coins{color:var(--th-text)!important;text-shadow:0 0 22px #e0283a55!important}
+.dk-coins{color:var(--th-text)!important;text-shadow:none!important}
 .dk-rank{background:#ffffff0d!important}
 .dk-rank i{background:linear-gradient(90deg,var(--th-blue),var(--th-red))!important}
-.dk-egg{filter:drop-shadow(0 0 26px #e0283a44) drop-shadow(-10px 6px 22px #2f6bff33)!important}
+/* Static glow: a filter on the animated egg re-blurred it every frame and froze taps. */
+.dk-egg{filter:none!important;isolation:isolate}
+.dk-egg::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,#e0283a33,#2f6bff1a 60%,transparent)}
+html.tapping .egg-home *,html.tapping .egg-home *::before,html.tapping .egg-home *::after{animation-play-state:paused!important}
 
-/* Asosiy tugmalar: qora fon, qizil va ko'k chaqmoq chizig'i */
+/* Asosiy tugmalar: qora fon, pastda qizil-ko'k chiziq */
 .primary-btn,.dk-row button,.dk-sheet button,.dk-away,.chip,.dk button:not(.dk-egg){
   position:relative!important;overflow:hidden!important;isolation:isolate;
   background:linear-gradient(180deg,#14141b,var(--th-black))!important;
@@ -29,17 +32,11 @@ body{background-image:radial-gradient(ellipse at 50% -10%,#e0283a14 0,transparen
   border-radius:14px!important;font-weight:700!important;
   box-shadow:inset 0 1px 0 #ffffff10,0 0 18px #e0283a22!important;
 }
-.primary-btn::before,.dk-row button::before,.dk-sheet button::before,.dk-away::before,.chip::before{
-  content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,var(--th-red-hot) 45%,var(--th-blue-hot) 52%,transparent 66%);
-  opacity:.0;animation:thBolt 3.6s ease-in-out infinite;will-change:opacity;
-}
 .primary-btn::after,.dk-row button::after,.dk-sheet button::after,.dk-away::after{
   content:"";position:absolute;left:12%;right:12%;bottom:0;height:1px;z-index:-1;pointer-events:none;
   background:linear-gradient(90deg,transparent,var(--th-red-hot),var(--th-blue-hot),transparent);
   opacity:.8;
 }
-@keyframes thBolt{0%,62%,100%{opacity:0}66%{opacity:.9}70%{opacity:.15}74%{opacity:.75}80%{opacity:0}}
 .primary-btn:disabled,.dk button:disabled{opacity:.4!important}
 .chip.active,.dk button[aria-selected=true]{background:linear-gradient(180deg,#2a0b10,var(--th-black))!important;color:var(--th-red-hot)!important;border-color:var(--th-red)!important}
 
@@ -50,16 +47,12 @@ body{background-image:radial-gradient(ellipse at 50% -10%,#e0283a14 0,transparen
 .dk-sheet{background:radial-gradient(120% 60% at 50% 0,#14080b,var(--th-black) 70%)!important;border-top:1px solid #e0283a55!important}
 .dk-up{background:var(--th-black)!important;border:1px solid var(--th-red)!important;color:var(--th-red-hot)!important;box-shadow:0 0 30px #e0283a55!important}
 
-@media (prefers-reduced-motion:reduce){.primary-btn::before,.dk-row button::before,.dk-sheet button::before,.dk-away::before,.chip::before{animation:none}}
 
 /* V131: tugallangan holatlar uchun alohida yashil rang (qorong'i fonda). Ko'k va qizil bu yerda ishlatilmaydi. */
 :root{--th-done:#3ddc97;--th-done-soft:#3ddc9766}
-.done,.task-status,.ge-status-dot,.gr-kicker,.mine-away,.mission-spotlight small{color:var(--th-done)!important;text-shadow:0 0 10px var(--th-done-soft)}
-.ge-status-dot{background:var(--th-done)!important;box-shadow:0 0 10px var(--th-done-soft)!important}
+.done,.gr-kicker{color:var(--th-done)!important;text-shadow:0 0 10px var(--th-done-soft)}
 
 /* V133: o'rin medallari: 1 — qizil, 2 — ko'k, 3 — to'q qizil (qora fonda ajralib turadi) */
-.rk.r2{background:linear-gradient(150deg,#E6F0FF,#6EA0FF 55%,#2F6BFF)!important;box-shadow:0 0 10px #2F6BFF88!important;color:#05070D!important}
-.rk.r3{background:linear-gradient(150deg,#7A0F1A,#3A0609 60%,#12020A)!important;color:#FFCDD4!important;text-shadow:0 1px 0 #000!important;box-shadow:0 0 10px #E0283A55!important;border-color:#E0283A66!important}
 
 /* V137: Qoidalar sahifasi */
 .rules{display:grid;gap:12px;padding:8px 0 28px}
@@ -74,3 +67,57 @@ body{background-image:radial-gradient(ellipse at 50% -10%,#e0283a14 0,transparen
 .rules-card li b{color:#FF4B5C;font-size:13px}
 .rules-card li span{color:#C9C6D2;font-size:13px;line-height:1.55}
 .rules-note{border:1px solid #6EA0FF55;background:#0A1222;border-radius:14px;padding:12px;font-size:13px;color:#C8DCFF;line-height:1.5;margin:0}
+
+/* Looping glows pause while the player is tapping (see markTapping in TapHome.tsx). Shape and colour stay as they are. */
+html.tapping .brand-mark,html.tapping .brand,html.tapping .primary-btn{animation-play-state:paused!important}
+
+/* Past ekran (masalan 320x568): tuxum mayda bo'lib qolmasligi uchun atrofidagi bo'shliqlar ixchamlashadi. */
+@media (max-height:640px){
+  .egg-home.dk{gap:4px;padding-top:4px;padding-bottom:4px}
+  .egg-home.dk .dk-coins{font-size:32px}
+  .egg-home.dk .war-btn{margin:0;padding:4px 14px;min-height:30px}
+  .egg-home.dk .dk-evo{padding:3px 10px}
+  .egg-home.dk .dk-row button{min-height:40px}
+  .egg-home.dk .ob-goal{min-height:32px;padding:3px 10px}
+  .egg-home.dk .egg-actions{gap:4px}
+  .egg-home.dk .egg-actions .chips button{min-height:30px}
+  .egg-home.dk .egg-actions .primary-btn{min-height:38px}
+}
+
+/* Arab va fors tillarida sonlar teskari o'qilmasin ("0 / 500" "500 / 0" bo'lib qolardi). */
+[dir=rtl] .dk-energy>b,[dir=rtl] .dk-sheet em{direction:ltr;unicode-bidi:isolate}
+
+/* V201: O'yinlar markazi va o'yin effektlari. Faqat ko'rinish: mukofot va urinish qoidalari o'zgarmagan. */
+.gh-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 12px}
+.gh-summary>div{display:grid;gap:2px;justify-items:start;padding:10px 10px 9px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;min-width:0}
+.gh-summary span{font-size:10px;color:var(--th-muted)}
+.gh-summary b{font-size:17px;color:var(--th-text);font-variant-numeric:tabular-nums}
+.gh-summary small{font-size:10px;color:var(--th-muted)}
+
+.soon-card.gh-card{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;justify-items:stretch;text-align:left;padding:10px;border-radius:18px;background:radial-gradient(130% 90% at 0 0,color-mix(in srgb,var(--accent) 18%,transparent),transparent 62%),#08080d;box-shadow:0 8px 22px #0008;cursor:pointer;transition:transform .12s}
+.gh-card:active{transform:scale(.98)}
+.gh-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.gh-card svg{width:100%;height:auto;aspect-ratio:1;border-radius:14px}
+.gh-body{display:grid;gap:6px;min-width:0}
+.gh-card .gh-body>b{font-size:14px;color:var(--th-text)}
+.gh-card small{padding:0;border:0;border-radius:0;color:var(--th-muted);font-size:11px}
+.gh-pips{display:flex;gap:5px}
+.gh-pips i{width:12px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#ffffff1f}
+.gh-pips i.on{background:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 65%,transparent)}
+.gh-cta{justify-self:start;font-size:12px;font-weight:800;color:var(--accent)}
+.gh-card.gh-over{opacity:.7}
+.gh-card.gh-over .gh-cta{color:var(--th-muted)}
+
+.gm-card{display:grid;justify-items:center;gap:12px;width:min(320px,86vw);padding:20px 18px;border-radius:22px;border:1px solid #FFD36A40;background:radial-gradient(120% 80% at 50% 0,#2a1410,#070910 70%);box-shadow:0 18px 40px #000a,inset 0 1px 0 #FFD36A22}
+.gm-final{display:grid;justify-items:center;gap:2px}
+.gm-final small{font-size:11px;color:#C8DCFF}
+.gm-final b{font-size:56px;line-height:1;color:#FFD36A;text-shadow:0 0 22px #FFD36A66;font-variant-numeric:tabular-nums}
+.gm-enter{animation:gm-enter .42s cubic-bezier(.2,.8,.25,1) both}
+@keyframes gm-enter{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.gm-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.gm-confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:gm-fall 1.4s ease-in forwards}
+@keyframes gm-fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.gm-enter,.gm-confetti i{animation:none}.gm-confetti{display:none}}
+
+/* Tap feedback runs on the GPU layer. */
+.dk-egg>span:first-child,.ob-sparks i,.ob-rings i,.egg-plus{will-change:transform,opacity}

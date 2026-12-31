@@ -1,8 +1,8 @@
 // V41: visual game layer (boss, comet, wheel, chest). Cosmetic only, no GOLD/XP.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Confetti, overlay } from './Overlay'
+import { Confetti, overlay } from '../frontend/src/Overlay'
 import type { View } from './Hub'
-import { t, tx } from './i18n'
+import { t, tx } from '../frontend/src/i18n'
 
 const BOSSES = [
   { icon: '◭', name: 'Soya maxluqi', hp: 50 },

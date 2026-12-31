@@ -5,10 +5,17 @@ const T = {
   uz: ['Maslahat va yordam', 'Savolingizni yozing…', 'Yuborish', 'Yopish', 'Yuborildi. Javob bot chatiga keladi.', 'Bir daqiqadan keyin qayta urinib ko‘ring.', 'Yuborilmadi. Qayta urinib ko‘ring.'],
   ru: ['Совет и помощь', 'Напишите ваш вопрос…', 'Отправить', 'Закрыть', 'Отправлено. Ответ придёт в чат с ботом.', 'Попробуйте снова через минуту.', 'Не отправлено. Попробуйте ещё раз.'],
   en: ['Advice and help', 'Write your question…', 'Send', 'Close', 'Sent. The reply will arrive in the bot chat.', 'Try again in a minute.', 'Not sent. Please try again.'],
+  tr: ['Destek ve yardım', 'Sorunuzu yazın…', 'Gönder', 'Kapat', 'Gönderildi. Cevap bot sohbetine gelecek.', 'Bir dakika sonra tekrar deneyin.', 'Gönderilemedi. Tekrar deneyin.'],
+  es: ['Consejo y ayuda', 'Escribe tu pregunta…', 'Enviar', 'Cerrar', 'Enviado. La respuesta llegará al chat del bot.', 'Inténtalo en un minuto.', 'No se envió. Inténtalo de nuevo.'],
+  pt: ['Conselho e ajuda', 'Escreva sua pergunta…', 'Enviar', 'Fechar', 'Enviado. A resposta chegará no chat do bot.', 'Tente novamente em um minuto.', 'Não enviado. Tente de novo.'],
+  id: ['Saran dan bantuan', 'Tulis pertanyaanmu…', 'Kirim', 'Tutup', 'Terkirim. Balasan akan masuk ke chat bot.', 'Coba lagi dalam satu menit.', 'Gagal terkirim. Coba lagi.'],
+  vi: ['Tư vấn và trợ giúp', 'Nhập câu hỏi của bạn…', 'Gửi', 'Đóng', 'Đã gửi. Câu trả lời sẽ đến trong chat bot.', 'Thử lại sau một phút.', 'Chưa gửi được. Hãy thử lại.'],
+  fa: ['مشاوره و کمک', 'سؤال خود را بنویسید…', 'ارسال', 'بستن', 'ارسال شد. پاسخ در چت ربات می‌آید.', 'یک دقیقه دیگر دوباره امتحان کنید.', 'ارسال نشد. دوباره امتحان کنید.'],
+  ar: ['نصيحة ومساعدة', 'اكتب سؤالك…', 'إرسال', 'إغلاق', 'تم الإرسال. سيصل الرد في محادثة البوت.', 'حاول مرة أخرى بعد دقيقة.', 'لم يتم الإرسال. حاول مرة أخرى.'],
 }
 
 export default function Support({ lang, send }: { lang: string; send: (text: string) => Promise<unknown> }) {
-  const w = T[lang === 'uz' || lang === 'ru' ? lang : 'en']
+  const w = T[lang as keyof typeof T] ?? T.en
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)

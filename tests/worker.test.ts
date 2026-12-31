@@ -821,17 +821,26 @@ test('Echo Hunt: signal is found once per day, lore is server-side, no rewards',
   assert.equal((await call('/api/echo', initData(21))).body.found, false, 'signal is per player');
 });
 
-test('o‘yin mukofoti: kuniga 3 raund, start siz mukofot yo‘q', async () => {
+test('o‘yin mukofoti: kuniga 5 raund, start siz mukofot yo‘q', async () => {
   const call = app(), me = initData(9901), game = (body: unknown) => call('/api/coins/game', me, body);
-  assert.equal((await game({ game: 'tower', score: 5 })).status, 409);
+  assert.equal((await game({ game: 'dragon', score: 5 })).status, 409);
   const real = Date.now; let now = real(); Date.now = () => now;
   try {
-    for (let i = 0; i < 4; i++) {
-      assert.equal((await game({ game: 'tower' })).status, 200);
+    for (let i = 0; i < 6; i++) {
+      const s = (await game({ game: 'dragon' })).body;
+      if (i === 5) { assert.equal(s.locked, true); break; }
       now += 60_000;
-      const r = (await game({ game: 'tower', score: 999 })).body;
-      assert.equal(r.reward, i < 3 ? 5000 : 0);
+      const r = (await game({ game: 'dragon', score: 999, bonus: 100 })).body;
+      assert.equal(r.reward, 360);
     }
+    assert.equal((await call('/api/leaderboard?type=games', me)).body[0].score, 1800);
+    assert.equal((await call('/api/coins', me, { taps: 0 })).body.coins, 1800);
+    // O'yin ♤: asosiy balansga tushadi, egg ligasi (total) ga emas, daraja esa o'yin ♤ dan.
+    const wallet = (await call('/api/coins', me, { taps: 0 })).body;
+    assert.equal(wallet.total, 0, 'game ♤ must not raise the egg league total');
+    assert.equal(wallet.glvl ?? 1, 1, 'level stays 1 below 10 000 game ♤');
+    const { path } = (await game({ card: '/9j/AAAA' })).body;
+    assert.match(path, /^\/api\/story\/.+\.jpg$/);
   } finally { Date.now = real; }
 });
 
@@ -851,7 +860,8 @@ test('tanga o‘tkazish: ikkala balans o‘zgaradi, total ham ko‘chadi, takror
   const rows = (await env.DB.prepare('SELECT user_id, total FROM coin_wallets ORDER BY user_id').all()).results;
   assert.deepEqual(rows.map((r: any) => r.total), [3000, 2000]);
   const war = (await env.DB.prepare("SELECT json_extract(data, '$.total') - json_extract(data, '$.base') AS s FROM coin_wallets ORDER BY user_id").all()).results;
-  assert.equal(war[1].s, 1000);
+  assert.equal(war[0].s, 3000);
+  assert.equal(war[1].s, 0); // qabul qilingan tanga hissaga qo'shilmaydi
   assert.equal((await send({ to: 802, amount: 3000, key: 'c' })).coins, 0);
 });
 
@@ -903,4 +913,47 @@ test('admin broadcast: only admins can queue it, one at a time, and every player
     globalThis.fetch = original;
   }
   assert.deepEqual(await req(9901, '/api/admin/broadcast'), { status: 200, body: { id: 1, sent: 46, failed: 0, done: 1 } });
+});
+
+test('league names: Telegram username is optional, only the owner sets it, others only see it', async () => {
+  const env: any = { DB: d1(), TELEGRAM_BOT_TOKEN: TOKEN, MINI_APP_URL: 'https://t.me/bot/app' };
+  const call = async (user: number, path: string, body?: unknown) => {
+    const res = await worker.fetch(new Request(`https://x.dev${path}`, {
+      method: body === undefined ? 'GET' : 'POST', headers: { authorization: `tma ${initData(user)}` }, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+    return { status: res.status, body: await res.json() as any };
+  };
+  for (const u of [801, 802]) { await call(u, '/api/me'); await call(u, '/api/coins', { taps: 0 }); }
+  const row = (rows: any[], name: string) => rows.find((r) => r.name === name);
+
+  // Optional: nothing is set at first.
+  assert.equal((await call(801, '/api/me')).body.contact, null);
+
+  // Strict format: 5–32 chars, letter first, letters/digits/_ only. A leading @ is accepted and dropped.
+  assert.equal((await call(801, '/api/contact', { username: '1bad_name' })).status, 400);
+  assert.equal((await call(801, '/api/contact', { username: 'ab' })).status, 400);
+  assert.equal((await call(801, '/api/contact', { username: 'bad name!' })).status, 400);
+  assert.equal((await call(801, '/api/contact', { username: 42 })).status, 400);
+  assert.equal((await call(801, '/api/contact', { username: '@Ali_Coin' })).body.contact, 'Ali_Coin');
+  assert.equal((await call(801, '/api/me')).body.contact, 'Ali_Coin');
+
+  // Others see the username in the league, and their own row is flagged as "me".
+  let league = (await call(802, '/api/coins/league')).body;
+  assert.equal(row(league.rows, 'U801').contact, 'Ali_Coin');
+  assert.equal(row(league.rows, 'U801').me, false);
+  assert.equal(row(league.rows, 'U802').me, true);
+  assert.equal(row(league.rows, 'U802').contact, null);
+  assert.equal(league.contact, null);
+
+  // The owner can change only their own username: user 802 writing does not touch 801.
+  assert.equal((await call(802, '/api/contact', { username: 'Bob_Test' })).body.contact, 'Bob_Test');
+  league = (await call(801, '/api/coins/league')).body;
+  assert.equal(row(league.rows, 'U801').contact, 'Ali_Coin');
+  assert.equal(row(league.rows, 'U802').contact, 'Bob_Test');
+  assert.equal(league.contact, 'Ali_Coin');
+
+  // Clearing works and nothing is shown for the player afterwards. Telegram IDs never leave the server.
+  assert.equal((await call(801, '/api/contact', { username: '' })).body.contact, null);
+  league = (await call(802, '/api/coins/league')).body;
+  assert.equal(row(league.rows, 'U801').contact, null);
+  assert.equal(JSON.stringify(league).includes('"id"'), false, 'league must not carry Telegram IDs');
 });

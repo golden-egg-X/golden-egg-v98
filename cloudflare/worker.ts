@@ -146,7 +146,7 @@ async function ensureUser(db: D1Database, { user, startParam }: Verified) {
 }
 
 async function getProfile(db: D1Database, id: number, env?: Env) {
-  const row = await db.prepare(`SELECT u.first_name, u.username, u.hidden,
+  const row = await db.prepare(`SELECT u.first_name, u.username, u.contact_username, u.hidden,
       COALESCE(SUM(l.gold), 0) AS gold, COALESCE(SUM(l.xp), 0) AS xp,
       (SELECT COUNT(*) FROM users r WHERE r.referred_by = u.telegram_id) AS invited,
       (SELECT COUNT(*) FROM ledger v WHERE v.user_id = u.telegram_id AND v.kind = 'ref_verified') AS referrals,
@@ -154,11 +154,12 @@ async function getProfile(db: D1Database, id: number, env?: Env) {
     FROM users u LEFT JOIN ledger l ON l.user_id = u.telegram_id
     WHERE u.telegram_id = ?1 GROUP BY u.telegram_id`)
     .bind(id, today())
-    .first<{ first_name: string; username: string | null; hidden: number; gold: number; xp: number; invited: number; referrals: number; egg_opened: number }>();
+    .first<{ first_name: string; username: string | null; contact_username: string | null; hidden: number; gold: number; xp: number; invited: number; referrals: number; egg_opened: number }>();
   if (!row) throw new Error('user missing');
   const level = levelFor(row.xp);
   return {
     username: row.username ?? row.first_name,
+    contact: row.contact_username,
     gold: row.gold,
     xp: row.xp,
     level,
@@ -350,7 +351,8 @@ const boards = new WeakMap<object, Map<string, { until: number; rows: ScoreRow[]
 async function leaderboard(db: D1Database, id: number, type: string, ttl = 0) {
   const score = type === 'referral'
     ? `SUM(CASE WHEN l.kind = 'ref_verified' THEN 1 ELSE 0 END)`
-    : 'SUM(l.xp)';
+    : type === 'games' ? 'SUM(l.points)' : 'SUM(l.xp)';
+  const from = type === 'games' ? 'game_points' : 'ledger';
   const since = type === 'weekly' ? weekStart() : type === 'monthly' ? `${today().slice(0, 7)}-01` : '0000-00-00';
   // Everyone who is not hidden sees the same rows, so they can share one cached copy.
   const shared = ttl > 0 && !(await db.prepare('SELECT hidden FROM users WHERE telegram_id = ?1').bind(id).first<{ hidden: number }>())?.hidden;
@@ -358,7 +360,7 @@ async function leaderboard(db: D1Database, id: number, type: string, ttl = 0) {
   boards.set(db, cache);
   const hit = shared ? cache.get(`${type}:${since}`) : undefined;
   const results = hit && hit.until > Date.now() ? hit.rows : (await db.prepare(`SELECT u.telegram_id AS id, COALESCE(u.username, u.first_name) AS name, ${score} AS score
-    FROM ledger l JOIN users u ON u.telegram_id = l.user_id
+    FROM ${from} l JOIN users u ON u.telegram_id = l.user_id
     WHERE l.day >= ?1 AND (u.hidden = 0 OR u.telegram_id = ?2)
     GROUP BY u.telegram_id HAVING score > 0 ORDER BY score DESC, u.telegram_id LIMIT 50`)
     .bind(since, id).all<ScoreRow>()).results;
@@ -367,6 +369,18 @@ async function leaderboard(db: D1Database, id: number, type: string, ttl = 0) {
   return results.map((r, i) => ({ position: i + 1, name: r.name, score: r.score, me: r.id === id }));
 }
 
+
+// Optional Telegram @username. Letters, digits and _, 5–32 characters, starting with a letter (Telegram's own rule).
+const CONTACT = /^[A-Za-z][A-Za-z0-9_]{4,31}$/;
+/** Sets or clears the player's own contact. The id is taken from signed initData, so nobody can change someone else's. */
+async function setContact(db: D1Database, id: number, body: unknown) {
+  const raw = (body as { username?: unknown } | null)?.username;
+  if (raw !== null && typeof raw !== 'string') return json({ detail: 'Noto‘g‘ri so‘rov.' }, 400);
+  const value = typeof raw === 'string' ? raw.trim().replace(/^@/, '') : '';
+  if (value && !CONTACT.test(value)) return json({ detail: 'Username 5–32 belgi: harf, raqam yoki _, harf bilan boshlanadi.' }, 400);
+  await db.prepare('UPDATE users SET contact_username = ?1 WHERE telegram_id = ?2').bind(value || null, id).run();
+  return json({ contact: value || null });
+}
 
 const PRODUCT_EVENTS = new Set([
   'app_open', 'onboarding_completed', 'referral_link_shared',
@@ -831,12 +845,16 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
 
   if (route === 'GET /api/me') return json(await profile());
   if (route === 'POST /api/coins') {
-    const wallet = await syncCoins(db, id, await request.json().catch(() => null));
+    const body = await request.json().catch(() => null);
+    // Another request saved the wallet first: run once more on the fresh copy instead of failing the sync.
+    const wallet = await syncCoins(db, id, body) ?? await syncCoins(db, id, body);
     return wallet ? json(wallet) : json({ detail: 'Qayta urinib ko‘ring.' }, 409);
   }
   if (route === 'POST /api/coins/send') return json(await sendCoins(db, id, await request.json().catch(() => null)));
   if (route === 'POST /api/coins/game') {
-    const result = await playGame(db, id, await request.json().catch(() => null));
+    // Fon sinxronlash hamyonni bir vaqtda saqlasa, yana bir marta urinadi.
+    const body = await request.json().catch(() => null);
+    const result = await playGame(db, id, body) ?? await playGame(db, id, body);
     return result ? json(result) : json({ detail: 'Qayta urinib ko‘ring.' }, 409);
   }
   if (route === 'POST /api/countries') {
@@ -909,7 +927,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'GET /api/tasks') return json(await listTasks(db, id));
   if (route === 'GET /api/leaderboard') {
     const type = url.searchParams.get('type') ?? 'weekly';
-    if (!['global', 'weekly', 'monthly', 'referral'].includes(type)) return json({ detail: 'Noto‘g‘ri reyting turi.' }, 400);
+    if (!['global', 'weekly', 'monthly', 'referral', 'games'].includes(type)) return json({ detail: 'Noto‘g‘ri reyting turi.' }, 400);
     return json(await leaderboard(db, id, type, Math.min(300, Number(env.LEADERBOARD_CACHE_SECONDS) || 0)));
   }
   if (route === 'GET /api/eggs') return json(await listEggs(db, id));
@@ -942,6 +960,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /api/clan/join') return joinClan(db, id, await request.json().catch(() => null));
   if (route === 'POST /api/clan/leave') return leaveClan(db, id);
   if (route === 'POST /api/clan/kick') return kickClanMember(db, id, await request.json().catch(() => null));
+  if (route === 'POST /api/contact') return setContact(db, id, await request.json().catch(() => null));
   if (route === 'POST /api/support') {
     const r = await sendSupport(db, env.TELEGRAM_BOT_TOKEN, auth.user, await request.json().catch(() => null));
     return json(r.detail ? { detail: r.detail } : { ok: true }, r.status);
@@ -1017,6 +1036,10 @@ const app = {
     if (url.pathname.startsWith('/api/')) {
       try {
         await ensureSchema(env.DB);
+        if (request.method === 'GET' && url.pathname.startsWith('/api/story/')) {
+          const card = await env.DB.prepare('SELECT img FROM story_cards WHERE token = ?1').bind(url.pathname.slice(11, -4)).first<{ img: ArrayBuffer }>();
+          return card ? new Response(new Uint8Array(card.img), { headers: { 'content-type': 'image/jpeg' } }) : json({ detail: 'Not found' }, 404);
+        }
         return await api(request, env, url);
       } catch (error) {
         console.error(error);

@@ -30,9 +30,20 @@ function Icon({ e }: { e: string }) {
   return h(C, { className: `fx ${motion ? 'fx-' + motion : ''}`, color: light, strokeWidth: 1.8, 'aria-hidden': true })
 }
 /** Matndagi emojilarni SVG ikonkaga aylantiradi. */
+// Most texts have no emoji: one cheap character test skips the big pattern.
+let first: RegExp | null = null
 export function paint(node: any): any {
-  if (Array.isArray(node)) return node.map(paint)
+  if (Array.isArray(node)) {
+    let out: any[] | null = null
+    for (let i = 0; i < node.length; i++) {
+      const v = paint(node[i])
+      if (v !== node[i]) (out ??= node.slice())[i] = v
+    }
+    return out ?? node
+  }
   if (typeof node !== 'string') return node
+  first ??= new RegExp(`[${[...new Set([...LOOK.keys()].map(k => k[0]))].map(c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).join('')}]`)
+  if (!first.test(node)) return node
   const parts = node.split(RE)
   if (parts.length === 1) return node
   return h('fx-t', null, ...parts.map((p, i) => (i % 2 && LOOK.has(p) ? h(Icon, { e: p }) : p)))

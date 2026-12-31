@@ -16,7 +16,7 @@
     "run_worker_first": ["/api/*", "/telegram/*", "/health", "/setup", "/tonconnect-manifest.json"],
     "not_found_handling": "single-page-application"
   },
-  // Ishlab turgan production D1 bazasi (o‘yinchilar ma’lumoti shu yerda).
+  // Ishlab turgan production D1 bazasi.
   "d1_databases": [
     { "binding": "DB", "database_name": "golden-egg-db", "database_id": "664ad02e-935e-4658-a9e0-07474350ae59", "migrations_dir": "cloudflare/migrations" }
   ]

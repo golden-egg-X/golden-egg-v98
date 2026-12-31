@@ -1,6 +1,6 @@
 // V39 preview: visual effects and local missions. No GOLD/XP; rewards must come from the server.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { t } from './i18n'
+import { t } from '../frontend/src/i18n'
 
 export type Hit = { n: number; x: number; y: number; power: number }
 const vars = (v: Record<string, string | number>) => v as CSSProperties
@@ -13,7 +13,7 @@ export function TapBurst({ hit }: { hit: Hit }) {
   </span>
 }
 
-import { Confetti, overlay } from './Overlay'
+import { Confetti, overlay } from '../frontend/src/Overlay'
 export { Confetti, overlay }
 
 const MISSIONS = [

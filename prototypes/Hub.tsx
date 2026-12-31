@@ -4,8 +4,8 @@ import { Arcade, type BossSync } from './Arcade'
 import { Mine } from './Mine'
 import { MeteorCatch } from './Meteor'
 import { RiftRun } from './RiftRun'
-import { t, tx } from './i18n'
-import { Confetti, overlay } from './Overlay'
+import { t, tx } from '../frontend/src/i18n'
+import { Confetti, overlay } from '../frontend/src/Overlay'
 
 const TABS = [['jang', '◓', 'Jang'], ['shaxta', '◍', 'Shaxta'], ['omad', '◎', 'Omad'], ['sir', '▰', 'Sir'], ['missiya', '▱', 'Sandiq'], ['koinot', '□', 'Koinot']] as const
 export type View = typeof TABS[number][0]
